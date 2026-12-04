@@ -1,0 +1,260 @@
+{
+  "suite": "initials",
+  "cases": [
+    {
+      "id": "initials-single-word-default",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Fulan", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-shorter-than-length",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Joe", "length": 4, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-exact-length",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Al", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-chars-1",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Fulan", "length": 1, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-chars-3",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Fulan", "length": 3, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-chars-0",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Fulan", "length": 0, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-chars-negative",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Fulan", "length": -1, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-multibyte",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "Bāyu", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-one-multibyte-char",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "ā", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-cjk",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "東京太郎", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-emoji",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "🦊🐻🦁", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-single-word-combining-mark",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "e\u0301cole", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-two",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "Bayu Hendra", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-three-truncate",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "Fulan John Doe", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-three-all",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "Bayu Hendra Winata", "length": 3, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-double-space",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "John  Doe", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-leading-space",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": " John Doe", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-trailing-space",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "John Doe ", "length": 3, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-tab-raw",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "John\tDoe", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-multi-word-nbsp-raw",
+      "abilities": ["avatar.initials.multi-word"],
+      "input": { "name": "John\u00A0Doe", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-empty-string",
+      "abilities": ["avatar.initials.empty"],
+      "input": { "name": "", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-null-input",
+      "abilities": ["avatar.initials.empty"],
+      "input": { "name": null, "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-spaces-only",
+      "abilities": ["avatar.initials.empty", "avatar.initials.multi-word"],
+      "input": { "name": "   ", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-dotted",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "adi.budi@laravolt.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-single-token",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "citra@laravolt.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-uppercase",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "DANI@laravolt.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-multi-dot",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "a.b.c@example.com", "length": 3, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-plus-tag",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "jane+tag@example.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-quoted",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "\"jane.doe\"@example.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-quoted-at",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "\"foo@bar\"@example.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-invalid",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "not-an-email@", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-macron",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "Bāyu", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-diacritics-multi",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "Élodie Müller", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-polish-turkish",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "Łukasz Şahin", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-eszett",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "ßeta", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-cjk-dropped",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "東京", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-cjk-plus-latin",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "東京 Tower", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-emoji-dropped",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "🦊 Fox", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-tab-normalized",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "John\tDoe", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-nbsp-normalized",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "John\u00A0Doe", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-ascii-ligatures",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "Æther Œuvre", "length": 2, "uppercase": false, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-uppercase-ascii",
+      "abilities": ["avatar.initials.uppercase"],
+      "input": { "name": "sabil", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-uppercase-non-ascii-macron",
+      "abilities": ["avatar.initials.uppercase"],
+      "input": { "name": "bāyu", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-uppercase-non-ascii-accent",
+      "abilities": ["avatar.initials.uppercase"],
+      "input": { "name": "école", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-uppercase-non-ascii-eszett",
+      "abilities": ["avatar.initials.uppercase"],
+      "input": { "name": "ßeta", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-uppercase-with-ascii",
+      "abilities": ["avatar.initials.uppercase", "avatar.initials.ascii"],
+      "input": { "name": "école", "length": 2, "uppercase": true, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-rtl-single",
+      "abilities": ["avatar.initials.rtl"],
+      "input": { "name": "sabil", "length": 2, "uppercase": false, "ascii": false, "rtl": true }
+    },
+    {
+      "id": "initials-rtl-multi",
+      "abilities": ["avatar.initials.rtl"],
+      "input": { "name": "sabil karim", "length": 2, "uppercase": false, "ascii": false, "rtl": true }
+    },
+    {
+      "id": "initials-rtl-arabic",
+      "abilities": ["avatar.initials.rtl"],
+      "input": { "name": "عبدالله عبدالعزيز", "length": 2, "uppercase": false, "ascii": false, "rtl": true }
+    },
+    {
+      "id": "initials-rtl-three-words",
+      "abilities": ["avatar.initials.rtl"],
+      "input": { "name": "Bayu Hendra Winata", "length": 3, "uppercase": false, "ascii": false, "rtl": true }
+    },
+    {
+      "id": "initials-custom-generator-args",
+      "abilities": ["avatar.generator.interface"],
+      "input": { "op": "custom_generator", "name": "Bayu Hendra", "length": 3, "uppercase": true, "ascii": true, "rtl": true }
+    }
+  ]
+}

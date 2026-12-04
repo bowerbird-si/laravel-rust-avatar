@@ -1,0 +1,539 @@
+{
+    "format_version": 1,
+    "suite": "hd",
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "precision": 14,
+        "locale": "C.UTF-8",
+        "timezone": "UTC",
+        "packages": {
+            "intervention/gif": "5.0.2",
+            "intervention/image": "4.4.2",
+            "laravel/framework": "v13.45.0",
+            "laravolt/avatar": "8.0.2",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "cases": [
+        {
+            "id": "hd-response-defaults-and-setters",
+            "abilities": [
+                "avatar.hd.create",
+                "avatar.hd.config"
+            ],
+            "input": {
+                "op": "hd_defaults_and_setters"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "before": {
+                        "width": 512,
+                        "height": 512,
+                        "fontSize": 192,
+                        "driver": "imagick",
+                        "hdEnabled": true,
+                        "exportPath": "test-avatars"
+                    },
+                    "after": {
+                        "width_unchanged_after_setHDMode_false": 512,
+                        "hdEnabled": false,
+                        "png_quality": 80,
+                        "responsive_custom": {
+                            "width": 384,
+                            "height": 384,
+                            "fontSize": 144
+                        },
+                        "exported_files_empty": []
+                    }
+                }
+            }
+        },
+        {
+            "id": "hd-response-forced-imagick-on-gd-only",
+            "abilities": [
+                "avatar.hd.create"
+            ],
+            "input": {
+                "op": "hd_forced_imagick_error"
+            },
+            "expected": {
+                "status": "error",
+                "class": "Intervention\\Image\\Exceptions\\MissingDependencyException",
+                "message": "Imagick PHP extension must be installed to use this driver",
+                "side_effects": {
+                    "effective_driver": "imagick"
+                }
+            }
+        },
+        {
+            "id": "hd-response-to-response-v4-error",
+            "abilities": [
+                "avatar.hd.response"
+            ],
+            "input": {
+                "op": "hd_to_response_png"
+            },
+            "expected": {
+                "status": "error",
+                "class": "Error",
+                "message": "Call to undefined method Intervention\\Image\\Image::toPng()"
+            }
+        },
+        {
+            "id": "hd-response-to-response-invalid-format",
+            "abilities": [
+                "avatar.hd.response"
+            ],
+            "input": {
+                "op": "hd_to_response_invalid"
+            },
+            "expected": {
+                "status": "error",
+                "class": "InvalidArgumentException",
+                "message": "Unsupported format: bmp"
+            }
+        },
+        {
+            "id": "hd-response-to-placeholder-v4-error",
+            "abilities": [
+                "avatar.hd.placeholder"
+            ],
+            "input": {
+                "op": "hd_to_placeholder"
+            },
+            "expected": {
+                "status": "error",
+                "class": "Error",
+                "message": "Call to undefined method Intervention\\Image\\Image::toPng()"
+            }
+        },
+        {
+            "id": "hd-response-export-v4-error",
+            "abilities": [
+                "avatar.hd.export"
+            ],
+            "input": {
+                "op": "hd_export_png"
+            },
+            "expected": {
+                "status": "error",
+                "class": "Error",
+                "message": "Call to undefined method Intervention\\Image\\Image::toPng()"
+            }
+        },
+        {
+            "id": "hd-response-export-responsive-v4-error",
+            "abilities": [
+                "avatar.hd.export"
+            ],
+            "input": {
+                "op": "hd_export_responsive"
+            },
+            "expected": {
+                "status": "error",
+                "class": "Error",
+                "message": "Call to undefined method Intervention\\Image\\Image::toPng()"
+            }
+        },
+        {
+            "id": "hd-response-cached-url-reuses-file",
+            "abilities": [
+                "avatar.hd.cached-url"
+            ],
+            "input": {
+                "op": "hd_cached_url_reuse"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "export_count": 1,
+                    "urls_equal": true,
+                    "url_suffix": "_small.png",
+                    "url_ends_with_suffix": true,
+                    "filepath_has_no_timestamp": true
+                }
+            }
+        },
+        {
+            "id": "hd-response-content-hash-and-filename",
+            "abilities": [
+                "avatar.hd.create",
+                "avatar.hd.export"
+            ],
+            "input": {
+                "op": "hd_content_hash_and_filename"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "hash_length": 8,
+                    "same_input_same_hash": true,
+                    "different_bg_different_hash": true,
+                    "filename_matches_pattern": true
+                }
+            }
+        },
+        {
+            "id": "hd-response-cleanup-and-stats",
+            "abilities": [
+                "avatar.hd.cleanup-stats"
+            ],
+            "input": {
+                "op": "hd_cleanup_and_stats"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "before": {
+                        "file_count": 2,
+                        "total_size_bytes": 3072,
+                        "total_size_mb": 0,
+                        "average_file_size_kb": 1.5
+                    },
+                    "cleaned": [
+                        "avatars/old.png"
+                    ],
+                    "after": {
+                        "file_count": 1,
+                        "total_size_bytes": 1024,
+                        "total_size_mb": 0,
+                        "average_file_size_kb": 1
+                    }
+                }
+            }
+        },
+        {
+            "id": "hd-response-batch-export-v4-error",
+            "abilities": [
+                "avatar.hd.batch-export"
+            ],
+            "input": {
+                "op": "hd_batch_export"
+            },
+            "expected": {
+                "status": "error",
+                "class": "Error",
+                "message": "Call to undefined method Intervention\\Image\\Image::toPng()"
+            }
+        },
+        {
+            "id": "export-formats-options-stats",
+            "abilities": [
+                "avatar.export.image"
+            ],
+            "input": {
+                "op": "image_export_metadata"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "formats": [
+                        "png",
+                        "jpg",
+                        "jpeg",
+                        "webp"
+                    ],
+                    "default_options": {
+                        "png": {
+                            "quality": 95,
+                            "compression": 6,
+                            "interlaced": false
+                        },
+                        "jpg": {
+                            "quality": 90,
+                            "progressive": true
+                        },
+                        "webp": {
+                            "quality": 85,
+                            "lossless": false
+                        }
+                    },
+                    "invalid_format_error": {
+                        "class": "InvalidArgumentException",
+                        "message": "Unsupported format 'bmp'. Supported formats: png, jpg, jpeg, webp"
+                    },
+                    "merged_export_options": {
+                        "quality": 95,
+                        "compression": 8
+                    },
+                    "stats": {
+                        "supported_formats": [
+                            "png",
+                            "jpg",
+                            "jpeg",
+                            "webp"
+                        ],
+                        "current_options": {
+                            "quality": 95,
+                            "compression": 8
+                        },
+                        "image_dimensions": {
+                            "width": 256,
+                            "height": 256
+                        },
+                        "estimated_file_sizes": {
+                            "png": "229376 bytes (estimated)",
+                            "jpg": "32768 bytes (estimated)",
+                            "webp": "26214 bytes (estimated)"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "export-sanitize-filename",
+            "abilities": [
+                "avatar.export.responsive-bulk"
+            ],
+            "input": {
+                "op": "image_export_sanitize_filename"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "unsafe_chars": "file_name_with_unsafe_chars",
+                    "multiple_underscores": "file_with_multiple_underscores",
+                    "leading_trailing_underscores": "hello",
+                    "long_truncated_len": 100
+                }
+            }
+        },
+        {
+            "id": "export-watermark-positions",
+            "abilities": [
+                "avatar.export.watermark"
+            ],
+            "input": {
+                "op": "image_export_watermark_positions"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "top-left": [
+                        12,
+                        36
+                    ],
+                    "top-right": [
+                        244,
+                        36
+                    ],
+                    "bottom-left": [
+                        12,
+                        244
+                    ],
+                    "bottom-right": [
+                        244,
+                        244
+                    ],
+                    "center": [
+                        128,
+                        128
+                    ],
+                    "unknown": [
+                        244,
+                        244
+                    ]
+                }
+            }
+        },
+        {
+            "id": "export-image-writes-then-type-error",
+            "abilities": [
+                "avatar.export.image"
+            ],
+            "input": {
+                "op": "image_export_write_then_error"
+            },
+            "expected": {
+                "status": "error",
+                "class": "TypeError",
+                "message": "Laravolt\\Avatar\\Avatar@anonymous::exportPNG(): Return value must be of type Intervention\\Image\\Interfaces\\ImageInterface, null returned",
+                "side_effects": {
+                    "file_written_before_error": true,
+                    "written_image": {
+                        "mime": "image/png",
+                        "width": 32,
+                        "height": 32,
+                        "samples": {
+                            "top_left": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "top_center": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "mid_left": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "center": [
+                                222,
+                                222,
+                                222,
+                                255
+                            ],
+                            "interior_sample": [
+                                204,
+                                204,
+                                204,
+                                255
+                            ]
+                        },
+                        "has_glyph_ink": true,
+                        "glyph_ink_pixels": 131,
+                        "glyph_bounds": {
+                            "min_x": 3,
+                            "min_y": 3,
+                            "max_x": 28,
+                            "max_y": 28
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "export-sprite-sheet",
+            "abilities": [
+                "avatar.export.sprite-sheet"
+            ],
+            "input": {
+                "op": "image_export_sprite_sheet"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 96,
+                    "height": 32,
+                    "final_shape_after_carryover": "square",
+                    "final_foreground_after_carryover": "#000000",
+                    "final_background": "#0000ff"
+                }
+            }
+        },
+        {
+            "id": "storage-config-and-filename-and-cache-key",
+            "abilities": [
+                "avatar.storage.store",
+                "avatar.storage.cached-url"
+            ],
+            "input": {
+                "op": "storage_config_and_keys"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "disk": "custom",
+                    "directory": "my-avatars",
+                    "max_storage_mb": 250,
+                    "max_age_days": 14,
+                    "compression": false,
+                    "optimized_filename_matches": true,
+                    "cache_key_prefix": true,
+                    "cache_key_changes_with_bg": true,
+                    "metrics_cache_key": "avatar_storage_metrics"
+                }
+            }
+        },
+        {
+            "id": "storage-unlimited-quota-issue-214",
+            "abilities": [
+                "avatar.storage.cleanup"
+            ],
+            "input": {
+                "op": "storage_unlimited_quota"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "removed_large_files": [],
+                    "usage_percentage": 0,
+                    "storage_limit_mb": 0,
+                    "total_files": 2
+                }
+            }
+        },
+        {
+            "id": "storage-cleanup-old-large-duplicates",
+            "abilities": [
+                "avatar.storage.cleanup"
+            ],
+            "input": {
+                "op": "storage_cleanup_all"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "old_files": [
+                        "clean-test/old.png"
+                    ],
+                    "large_files": [
+                        "clean-test/huge.png"
+                    ],
+                    "duplicate_files": [
+                        "clean-test/dup_newer.png"
+                    ],
+                    "remaining_files": [
+                        "clean-test/dup_older.png",
+                        "clean-test/medium.png"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "storage-cached-or-generate-reuse",
+            "abilities": [
+                "avatar.storage.cached-url"
+            ],
+            "input": {
+                "op": "storage_cached_or_generate"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "first_and_second_equal": true,
+                    "regenerated_after_delete": true,
+                    "total_store_calls": 2
+                }
+            }
+        },
+        {
+            "id": "hd-avatar-info-and-health-check",
+            "abilities": [
+                "avatar.hd.orchestration"
+            ],
+            "input": {
+                "op": "hd_avatar_info_and_health"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "info_name": "Technical User",
+                    "info_initials_before_render": "",
+                    "info_dimensions": {
+                        "width": 100,
+                        "height": 100
+                    },
+                    "info_hash_length": 8,
+                    "health_status": "healthy",
+                    "health_checks": {
+                        "storage_accessible": true,
+                        "cache_functional": true,
+                        "within_storage_limits": true,
+                        "export_formats_supported": true
+                    },
+                    "health_warnings": []
+                }
+            }
+        }
+    ]
+}

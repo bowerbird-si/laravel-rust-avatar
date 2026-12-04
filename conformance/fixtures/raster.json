@@ -1,0 +1,773 @@
+{
+    "format_version": 1,
+    "suite": "raster",
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "precision": 14,
+        "locale": "C.UTF-8",
+        "timezone": "UTC",
+        "packages": {
+            "intervention/gif": "5.0.2",
+            "intervention/image": "4.4.2",
+            "laravel/framework": "v13.45.0",
+            "laravolt/avatar": "8.0.2",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "cases": [
+        {
+            "id": "raster-circle-opensans",
+            "abilities": [
+                "avatar.raster.build",
+                "avatar.raster.image-object",
+                "avatar.raster.fonts"
+            ],
+            "input": {
+                "op": "render",
+                "name": "Andi Budiman",
+                "shape": "circle",
+                "width": 100,
+                "height": 100,
+                "fontSize": 48,
+                "background": "#2196F3",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 4,
+                    "color": "#111111"
+                },
+                "ref_png": "circle_100.png"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 100,
+                    "height": 100,
+                    "samples": {
+                        "top_left": [
+                            255,
+                            255,
+                            255,
+                            0
+                        ],
+                        "top_center": [
+                            255,
+                            255,
+                            255,
+                            0
+                        ],
+                        "mid_left": [
+                            255,
+                            255,
+                            255,
+                            0
+                        ],
+                        "center": [
+                            33,
+                            150,
+                            243,
+                            255
+                        ],
+                        "interior_sample": [
+                            33,
+                            150,
+                            243,
+                            255
+                        ]
+                    },
+                    "has_glyph_ink": true,
+                    "glyph_ink_pixels": 1530,
+                    "glyph_bounds": {
+                        "min_x": 12,
+                        "min_y": 12,
+                        "max_x": 87,
+                        "max_y": 87
+                    },
+                    "initials": "AB",
+                    "ref_png": "raster_ref/circle_100.png"
+                }
+            }
+        },
+        {
+            "id": "raster-square-opensans",
+            "abilities": [
+                "avatar.raster.build",
+                "avatar.raster.image-object"
+            ],
+            "input": {
+                "op": "render",
+                "name": "Andi Budiman",
+                "shape": "square",
+                "width": 100,
+                "height": 100,
+                "fontSize": 48,
+                "background": "#4CAF50",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 4,
+                    "color": "#000000"
+                },
+                "ref_png": "square_100.png"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 100,
+                    "height": 100,
+                    "samples": {
+                        "top_left": [
+                            0,
+                            0,
+                            0,
+                            255
+                        ],
+                        "top_center": [
+                            0,
+                            0,
+                            0,
+                            255
+                        ],
+                        "mid_left": [
+                            0,
+                            0,
+                            0,
+                            255
+                        ],
+                        "center": [
+                            76,
+                            175,
+                            80,
+                            255
+                        ],
+                        "interior_sample": [
+                            76,
+                            175,
+                            80,
+                            255
+                        ]
+                    },
+                    "has_glyph_ink": true,
+                    "glyph_ink_pixels": 1316,
+                    "glyph_bounds": {
+                        "min_x": 17,
+                        "min_y": 32,
+                        "max_x": 80,
+                        "max_y": 66
+                    },
+                    "initials": "AB",
+                    "ref_png": "raster_ref/square_100.png"
+                }
+            }
+        },
+        {
+            "id": "raster-non-square-circle",
+            "abilities": [
+                "avatar.raster.build"
+            ],
+            "input": {
+                "op": "render",
+                "name": "AB",
+                "shape": "circle",
+                "width": 120,
+                "height": 80,
+                "fontSize": 32,
+                "background": "#f44336",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 2,
+                    "color": "background"
+                },
+                "ref_png": "circle_120x80.png"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 120,
+                    "height": 80,
+                    "samples": {
+                        "top_left": [
+                            255,
+                            255,
+                            255,
+                            0
+                        ],
+                        "top_center": [
+                            244,
+                            67,
+                            54,
+                            255
+                        ],
+                        "mid_left": [
+                            255,
+                            255,
+                            255,
+                            0
+                        ],
+                        "center": [
+                            244,
+                            67,
+                            54,
+                            255
+                        ],
+                        "interior_sample": [
+                            244,
+                            67,
+                            54,
+                            255
+                        ]
+                    },
+                    "has_glyph_ink": true,
+                    "glyph_ink_pixels": 565,
+                    "glyph_bounds": {
+                        "min_x": 38,
+                        "min_y": 29,
+                        "max_x": 79,
+                        "max_y": 51
+                    },
+                    "initials": "AB",
+                    "ref_png": "raster_ref/circle_120x80.png"
+                }
+            }
+        },
+        {
+            "id": "raster-empty-initials",
+            "abilities": [
+                "avatar.raster.build",
+                "avatar.initials.empty"
+            ],
+            "input": {
+                "op": "render",
+                "name": "",
+                "shape": "square",
+                "width": 64,
+                "height": 64,
+                "fontSize": 28,
+                "background": "#9C27B0",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 0,
+                    "color": "background"
+                },
+                "ref_png": "empty_64.png"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 64,
+                    "height": 64,
+                    "samples": {
+                        "top_left": [
+                            156,
+                            39,
+                            176,
+                            255
+                        ],
+                        "top_center": [
+                            156,
+                            39,
+                            176,
+                            255
+                        ],
+                        "mid_left": [
+                            156,
+                            39,
+                            176,
+                            255
+                        ],
+                        "center": [
+                            156,
+                            39,
+                            176,
+                            255
+                        ],
+                        "interior_sample": [
+                            156,
+                            39,
+                            176,
+                            255
+                        ]
+                    },
+                    "has_glyph_ink": false,
+                    "glyph_ink_pixels": 0,
+                    "glyph_bounds": null,
+                    "initials": "",
+                    "ref_png": "raster_ref/empty_64.png"
+                }
+            }
+        },
+        {
+            "id": "raster-zero-initials-php-empty-quirk",
+            "abilities": [
+                "avatar.raster.build"
+            ],
+            "input": {
+                "op": "render",
+                "name": "0",
+                "shape": "square",
+                "width": 64,
+                "height": 64,
+                "fontSize": 32,
+                "background": "#3F51B5",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 0,
+                    "color": "background"
+                },
+                "ref_png": "zero_64.png"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 64,
+                    "height": 64,
+                    "samples": {
+                        "top_left": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "top_center": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "mid_left": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "center": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "interior_sample": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ]
+                    },
+                    "has_glyph_ink": false,
+                    "glyph_ink_pixels": 0,
+                    "glyph_bounds": null,
+                    "initials": "0",
+                    "ref_png": "raster_ref/zero_64.png"
+                }
+            }
+        },
+        {
+            "id": "raster-invalid-shape-error",
+            "abilities": [
+                "avatar.raster.build",
+                "avatar.attr.set-shape"
+            ],
+            "input": {
+                "op": "render",
+                "name": "Test",
+                "shape": "triangle",
+                "width": 64,
+                "height": 64,
+                "fontSize": 28,
+                "background": "#3F51B5",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 0,
+                    "color": "background"
+                }
+            },
+            "expected": {
+                "status": "error",
+                "class": "InvalidArgumentException",
+                "message": "Shape [triangle] currently not supported."
+            }
+        },
+        {
+            "id": "raster-cased-shape-circle",
+            "abilities": [
+                "avatar.raster.build",
+                "avatar.attr.set-shape"
+            ],
+            "input": {
+                "op": "render",
+                "name": "Test",
+                "shape": "Circle",
+                "width": 64,
+                "height": 64,
+                "fontSize": 28,
+                "background": "#3F51B5",
+                "foreground": "#FFFFFF",
+                "border": {
+                    "size": 0,
+                    "color": "background"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "mime": "image/png",
+                    "width": 64,
+                    "height": 64,
+                    "samples": {
+                        "top_left": [
+                            255,
+                            255,
+                            255,
+                            0
+                        ],
+                        "top_center": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "mid_left": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "center": [
+                            162,
+                            171,
+                            219,
+                            255
+                        ],
+                        "interior_sample": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ]
+                    },
+                    "has_glyph_ink": true,
+                    "glyph_ink_pixels": 307,
+                    "glyph_bounds": {
+                        "min_x": 17,
+                        "min_y": 22,
+                        "max_x": 46,
+                        "max_y": 41
+                    },
+                    "initials": "Te"
+                }
+            }
+        },
+        {
+            "id": "raster-to-base64-and-to-string",
+            "abilities": [
+                "avatar.raster.base64",
+                "avatar.raster.to-string"
+            ],
+            "input": {
+                "op": "base64_and_tostring",
+                "name": "Citra",
+                "width": 32,
+                "height": 32
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "starts_with_png_prefix": true,
+                    "to_string_equals_to_base64": true,
+                    "image": {
+                        "mime": "image/png",
+                        "width": 32,
+                        "height": 32,
+                        "samples": {
+                            "top_left": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "top_center": [
+                                255,
+                                255,
+                                255,
+                                255
+                            ],
+                            "mid_left": [
+                                255,
+                                255,
+                                255,
+                                255
+                            ],
+                            "center": [
+                                33,
+                                150,
+                                243,
+                                255
+                            ],
+                            "interior_sample": [
+                                33,
+                                150,
+                                243,
+                                255
+                            ]
+                        },
+                        "has_glyph_ink": true,
+                        "glyph_ink_pixels": 191,
+                        "glyph_bounds": {
+                            "min_x": 3,
+                            "min_y": 3,
+                            "max_x": 28,
+                            "max_y": 28
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "raster-save-png-jpg-webp",
+            "abilities": [
+                "avatar.raster.save"
+            ],
+            "input": {
+                "op": "save_formats",
+                "name": "Susilo Bambang Yudhoyono",
+                "width": 64,
+                "height": 64,
+                "formats": [
+                    {
+                        "ext": "png",
+                        "quality": 90
+                    },
+                    {
+                        "ext": "jpg",
+                        "quality": 95
+                    },
+                    {
+                        "ext": "webp",
+                        "quality": 85
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "png": {
+                        "mime": "image/png",
+                        "width": 64,
+                        "height": 64,
+                        "samples": {
+                            "top_left": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "top_center": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "mid_left": [
+                                255,
+                                255,
+                                255,
+                                0
+                            ],
+                            "center": [
+                                181,
+                                222,
+                                183,
+                                255
+                            ],
+                            "interior_sample": [
+                                255,
+                                255,
+                                255,
+                                255
+                            ]
+                        },
+                        "has_glyph_ink": true,
+                        "glyph_ink_pixels": 1415,
+                        "glyph_bounds": {
+                            "min_x": 7,
+                            "min_y": 7,
+                            "max_x": 56,
+                            "max_y": 56
+                        }
+                    },
+                    "jpg": {
+                        "mime": "image/jpeg",
+                        "width": 64,
+                        "height": 64,
+                        "samples": {
+                            "top_left": [
+                                247,
+                                255,
+                                255,
+                                255
+                            ],
+                            "top_center": [
+                                255,
+                                255,
+                                248,
+                                255
+                            ],
+                            "mid_left": [
+                                240,
+                                255,
+                                243,
+                                255
+                            ],
+                            "center": [
+                                174,
+                                224,
+                                187,
+                                255
+                            ],
+                            "interior_sample": [
+                                255,
+                                253,
+                                255,
+                                255
+                            ]
+                        },
+                        "has_glyph_ink": true,
+                        "glyph_ink_pixels": 1488,
+                        "glyph_bounds": {
+                            "min_x": 7,
+                            "min_y": 7,
+                            "max_x": 56,
+                            "max_y": 56
+                        }
+                    },
+                    "webp": {
+                        "mime": "image/webp",
+                        "width": 64,
+                        "height": 64,
+                        "samples": {
+                            "top_left": [
+                                255,
+                                255,
+                                254,
+                                0
+                            ],
+                            "top_center": [
+                                160,
+                                156,
+                                153,
+                                0
+                            ],
+                            "mid_left": [
+                                153,
+                                150,
+                                144,
+                                0
+                            ],
+                            "center": [
+                                178,
+                                223,
+                                185,
+                                255
+                            ],
+                            "interior_sample": [
+                                255,
+                                253,
+                                254,
+                                255
+                            ]
+                        },
+                        "has_glyph_ink": true,
+                        "glyph_ink_pixels": 1444,
+                        "glyph_bounds": {
+                            "min_x": 7,
+                            "min_y": 7,
+                            "max_x": 56,
+                            "max_y": 56
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "raster-cache-hit-and-miss",
+            "abilities": [
+                "avatar.raster.base64",
+                "avatar.config.cache"
+            ],
+            "input": {
+                "op": "cache_scenario_hit_miss"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "same_output": true,
+                    "starts_with_png_prefix": true,
+                    "first_call_put_count": 1,
+                    "default_ttl": 86400,
+                    "second_call_hit": true,
+                    "stored_type": "string"
+                }
+            }
+        },
+        {
+            "id": "raster-cache-distinct-keys-issue-182",
+            "abilities": [
+                "avatar.raster.base64",
+                "avatar.config.cache"
+            ],
+            "input": {
+                "op": "cache_scenario_distinct_keys"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "get_count": 2,
+                    "keys_distinct": true,
+                    "prefix_matches": true
+                }
+            }
+        },
+        {
+            "id": "raster-cache-incomplete-class-recovery",
+            "abilities": [
+                "avatar.raster.base64",
+                "avatar.config.cache"
+            ],
+            "input": {
+                "op": "cache_scenario_incomplete_class"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "regenerated_valid_png_data_uri": true,
+                    "cache_put_called_after_recovery": true,
+                    "cached_value_is_string": true
+                }
+            }
+        },
+        {
+            "id": "raster-cache-disabled-and-duration",
+            "abilities": [
+                "avatar.raster.base64",
+                "avatar.config.cache"
+            ],
+            "input": {
+                "op": "cache_scenario_disabled_and_duration"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "disabled_cache_ops": 0,
+                    "null_duration_effective_ttl": 86400,
+                    "null_duration_key_prefix_used": true,
+                    "zero_duration_put_ttl": 0,
+                    "zero_duration_subsequent_get_hit": false
+                }
+            }
+        }
+    ]
+}

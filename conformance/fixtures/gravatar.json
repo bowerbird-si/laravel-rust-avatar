@@ -1,0 +1,198 @@
+{
+    "format_version": 1,
+    "suite": "gravatar",
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "precision": 14,
+        "locale": "C.UTF-8",
+        "timezone": "UTC",
+        "packages": {
+            "intervention/gif": "5.0.2",
+            "intervention/image": "4.4.2",
+            "laravel/framework": "v13.45.0",
+            "laravolt/avatar": "8.0.2",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "cases": [
+        {
+            "id": "gravatar-default-width-88",
+            "abilities": [
+                "avatar.gravatar.url"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 88,
+                "params": null
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=88"
+            }
+        },
+        {
+            "id": "gravatar-default-width-100",
+            "abilities": [
+                "avatar.gravatar.url"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": null
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=100"
+            }
+        },
+        {
+            "id": "gravatar-width-zero-omits-s",
+            "abilities": [
+                "avatar.gravatar.url"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 0,
+                "params": null
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b"
+            }
+        },
+        {
+            "id": "gravatar-negative-width",
+            "abilities": [
+                "avatar.gravatar.url"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": -10,
+                "params": null
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=-10"
+            }
+        },
+        {
+            "id": "gravatar-trim-and-ascii-lowercase",
+            "abilities": [
+                "avatar.gravatar.url"
+            ],
+            "input": {
+                "name": "  Uyab.Exe@GMAIL.COM \t\n\r\u000b\u0000",
+                "width": 100,
+                "params": null
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=100"
+            }
+        },
+        {
+            "id": "gravatar-non-ascii-not-lowercased",
+            "abilities": [
+                "avatar.gravatar.url"
+            ],
+            "input": {
+                "name": "É@example.com",
+                "width": 100,
+                "params": null
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/94c66910d907fce6dc0757dbb3f4cfb86b16c609bb49a59df6e6095fd28b2e96?s=100"
+            }
+        },
+        {
+            "id": "gravatar-param-default",
+            "abilities": [
+                "avatar.gravatar.params"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": {
+                    "d": "identicon"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?d=identicon&s=100"
+            }
+        },
+        {
+            "id": "gravatar-param-default-and-rating",
+            "abilities": [
+                "avatar.gravatar.params"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": {
+                    "d": "identicon",
+                    "r": "pg"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?d=identicon&r=pg&s=100"
+            }
+        },
+        {
+            "id": "gravatar-param-override-size",
+            "abilities": [
+                "avatar.gravatar.params"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": {
+                    "s": "300"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=300"
+            }
+        },
+        {
+            "id": "gravatar-param-sorted-keys",
+            "abilities": [
+                "avatar.gravatar.params"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": {
+                    "z": "last",
+                    "a": "first",
+                    "d": "mp"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?a=first&d=mp&s=100&z=last"
+            }
+        },
+        {
+            "id": "gravatar-param-reserved-url-raw",
+            "abilities": [
+                "avatar.gravatar.params"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": {
+                    "d": "https://example.com/fallback.png?a=1&b=2"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?d=https://example.com/fallback.png?a=1&b=2&s=100"
+            }
+        }
+    ]
+}

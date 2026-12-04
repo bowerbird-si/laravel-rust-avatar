@@ -1,0 +1,48 @@
+{
+  "suite": "config",
+  "cases": [
+    {
+      "id": "config-base-defaults",
+      "abilities": [
+        "avatar.config.driver",
+        "avatar.config.cache",
+        "avatar.config.generator",
+        "avatar.config.visual",
+        "avatar.config.themes",
+        "avatar.raster.fonts"
+      ],
+      "input": { "op": "snapshot_base_config" }
+    },
+    {
+      "id": "config-hd-defaults",
+      "abilities": [
+        "avatar.hd.config",
+        "avatar.hd.config-unused"
+      ],
+      "input": { "op": "snapshot_hd_config" }
+    },
+    {
+      "id": "config-hd-duplicate-equivalence",
+      "abilities": [
+        "avatar.hd.config",
+        "avatar.hd.config-unused"
+      ],
+      "input": { "op": "compare_hd_config_files" }
+    },
+    {
+      "id": "provider-laravel-metadata",
+      "abilities": [
+        "avatar.laravel.provider",
+        "avatar.laravel.facade"
+      ],
+      "input": { "op": "snapshot_laravel_provider" }
+    },
+    {
+      "id": "provider-lumen-metadata",
+      "abilities": [
+        "avatar.laravel.lumen"
+      ],
+      "input": { "op": "snapshot_lumen_provider" }
+    }
+  ]
+}

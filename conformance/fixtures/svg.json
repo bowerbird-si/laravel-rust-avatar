@@ -1,0 +1,971 @@
+{
+    "format_version": 1,
+    "suite": "svg",
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "precision": 14,
+        "locale": "C.UTF-8",
+        "timezone": "UTC",
+        "packages": {
+            "intervention/gif": "5.0.2",
+            "intervention/image": "4.4.2",
+            "laravel/framework": "v13.45.0",
+            "laravolt/avatar": "8.0.2",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "cases": [
+        {
+            "id": "svg-circle-standard",
+            "abilities": [
+                "avatar.svg.circle"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "circle"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 100,
+                        "height": 100
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "white"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 10,
+                        "color": "yellow"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"45\" stroke=\"yellow\" stroke-width=\"10\" fill=\"red\" /><text font-size=\"24\" fill=\"white\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-square-with-radius",
+            "abilities": [
+                "avatar.svg.square",
+                "avatar.attr.set-border-radius"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 100,
+                        "height": 100
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "white"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 10,
+                        "color": "yellow"
+                    },
+                    {
+                        "op": "setBorderRadius",
+                        "radius": 15
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"5\" y=\"5\" width=\"90\" height=\"90\" stroke=\"yellow\" stroke-width=\"10\" rx=\"15\" fill=\"red\" /><text font-size=\"24\" fill=\"white\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-square-zero-border-zero-radius",
+            "abilities": [
+                "avatar.svg.square"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 100,
+                        "height": 100
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 0,
+                        "color": "#111111",
+                        "radius": 0
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#223344"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#FFFFFF"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" stroke=\"#111111\" stroke-width=\"0\" rx=\"0\" fill=\"#223344\" /><text font-size=\"48\" fill=\"#FFFFFF\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-circle-zero-border",
+            "abilities": [
+                "avatar.svg.circle"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "circle"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 100,
+                        "height": 100
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 0,
+                        "color": "background"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#223344"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#FFFFFF"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"50\" stroke=\"#223344\" stroke-width=\"0\" fill=\"#223344\" /><text font-size=\"48\" fill=\"#FFFFFF\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-circle-odd-non-square",
+            "abilities": [
+                "avatar.svg.circle"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "circle"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 101,
+                        "height": 70
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 3,
+                        "color": "#abcdef"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#123456"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#FFFFFF"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"101\" height=\"70\" viewBox=\"0 0 101 70\"><circle cx=\"50.5\" cy=\"50.5\" r=\"49\" stroke=\"#abcdef\" stroke-width=\"3\" fill=\"#123456\" /><text font-size=\"48\" fill=\"#FFFFFF\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-square-odd-non-square",
+            "abilities": [
+                "avatar.svg.square"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 101,
+                        "height": 70
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 3,
+                        "color": "#abcdef",
+                        "radius": 4
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#123456"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#FFFFFF"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"101\" height=\"70\" viewBox=\"0 0 101 70\"><rect x=\"1.5\" y=\"1.5\" width=\"98\" height=\"98\" stroke=\"#abcdef\" stroke-width=\"3\" rx=\"4\" fill=\"#123456\" /><text font-size=\"48\" fill=\"#FFFFFF\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-responsive-square",
+            "abilities": [
+                "avatar.svg.responsive"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 100,
+                        "height": 100
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "white"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 10,
+                        "color": "yellow",
+                        "radius": 15
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    },
+                    {
+                        "op": "setResponsive",
+                        "responsive": true
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect x=\"5\" y=\"5\" width=\"90\" height=\"90\" stroke=\"yellow\" stroke-width=\"10\" rx=\"15\" fill=\"red\" /><text font-size=\"24\" fill=\"white\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-responsive-circle",
+            "abilities": [
+                "avatar.svg.responsive"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "circle"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 80,
+                        "height": 80
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#336699"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#FFFFFF"
+                    },
+                    {
+                        "op": "setResponsive",
+                        "responsive": true
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 80\"><circle cx=\"40\" cy=\"40\" r=\"39.5\" stroke=\"#FFFFFF\" stroke-width=\"1\" fill=\"#336699\" /><text font-size=\"48\" fill=\"#FFFFFF\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-border-color-foreground",
+            "abilities": [
+                "avatar.svg.circle",
+                "avatar.attr.set-border"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "border": {
+                        "size": 10,
+                        "color": "foreground"
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "green"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"45\" stroke=\"green\" stroke-width=\"10\" fill=\"red\" /><text font-size=\"24\" fill=\"green\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-border-color-background",
+            "abilities": [
+                "avatar.svg.circle",
+                "avatar.attr.set-border"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "border": {
+                        "size": 10,
+                        "color": "background"
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "green"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"45\" stroke=\"red\" stroke-width=\"10\" fill=\"red\" /><text font-size=\"24\" fill=\"green\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-font-family-lato",
+            "abilities": [
+                "avatar.svg.font-family"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": "Lato"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "white"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 10,
+                        "color": "yellow"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"45\" stroke=\"yellow\" stroke-width=\"10\" fill=\"red\" /><text font-size=\"24\" font-family=\"Lato\" fill=\"white\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-font-family-empty-omitted",
+            "abilities": [
+                "avatar.svg.font-family"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": ""
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-font-family-zero-omitted",
+            "abilities": [
+                "avatar.svg.font-family"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": "0"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-ampersand",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi & Budiman"
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 24
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "white"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 10,
+                        "color": "yellow"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "red"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"45\" stroke=\"yellow\" stroke-width=\"10\" fill=\"red\" /><text font-size=\"24\" fill=\"white\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">A&amp;</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-xml-chars-and-apos",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "<' >\""
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 5
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": "O'Reilly & <Co>"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" font-family=\"O&apos;Reilly &amp; &lt;Co&gt;\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">&lt;&gt;</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-quotes-in-attributes",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#000\" data-x=\"1"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#fff"
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": "Inter\" data-y=\"2"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"0.5\" y=\"0.5\" width=\"99\" height=\"99\" stroke=\"#fff\" stroke-width=\"1\" rx=\"0\" fill=\"#000&quot; data-x=&quot;1\" /><text font-size=\"48\" font-family=\"Inter&quot; data-y=&quot;2\" fill=\"#fff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-double-entity",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "&amp;"
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 5
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">&amp;amp;</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-control-char",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "\u0001A"
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 2
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">\u0001A</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-malformed-utf8",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create_bytes_base64",
+                        "bytes": "/4FB"
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 3
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">??A</text></svg>"
+            }
+        },
+        {
+            "id": "svg-escaping-malformed-utf8-sequences",
+            "abilities": [
+                "avatar.svg.escaping"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "svg_malformed_utf8_sweep",
+                        "hex_inputs": [
+                            "e282",
+                            "eda080",
+                            "f4908080",
+                            "e282ff",
+                            "c080",
+                            "8080"
+                        ]
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "e282": {
+                        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">�</text></svg>",
+                        "fffd_count": 1
+                    },
+                    "eda080": {
+                        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">�</text></svg>",
+                        "fffd_count": 1
+                    },
+                    "f4908080": {
+                        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">�</text></svg>",
+                        "fffd_count": 1
+                    },
+                    "e282ff": {
+                        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">�</text></svg>",
+                        "fffd_count": 1
+                    },
+                    "c080": {
+                        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">��</text></svg>",
+                        "fffd_count": 2
+                    },
+                    "8080": {
+                        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">��</text></svg>",
+                        "fffd_count": 2
+                    }
+                }
+            }
+        },
+        {
+            "id": "svg-empty-initials",
+            "abilities": [
+                "avatar.initials.empty",
+                "avatar.svg.circle"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": ""
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\"></text></svg>"
+            }
+        },
+        {
+            "id": "svg-zero-initials",
+            "abilities": [
+                "avatar.svg.circle"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "0"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">0</text></svg>"
+            }
+        },
+        {
+            "id": "svg-float-precision-small-large-negzero",
+            "abilities": [
+                "avatar.svg.circle",
+                "avatar.attr.set-font-size"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Float Test"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    },
+                    {
+                        "op": "svg_float_sweep",
+                        "values": [
+                            48,
+                            24.5,
+                            0.0001,
+                            1.0e-5,
+                            1.0e-6,
+                            10000000000000,
+                            1.0e+14,
+                            1.0e+20,
+                            -0,
+                            12.345678901235
+                        ]
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "48": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "24.5": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"24.5\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "0.0001": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"0.0001\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "1.0E-5": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"1.0E-5\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "1.0E-6": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"1.0E-6\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "10000000000000": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"10000000000000\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "1.0E+14": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"1.0E+14\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "1.0E+20": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"1.0E+20\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "-0": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"-0\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "12.345678901235": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"12.345678901235\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>",
+                    "-0.0": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"49.5\" stroke=\"#ffffff\" stroke-width=\"1\" fill=\"#111111\" /><text font-size=\"-0\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">FT</text></svg>"
+                }
+            }
+        },
+        {
+            "id": "svg-unknown-shape-triangle",
+            "abilities": [
+                "avatar.svg.unknown-shape"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "triangle"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        },
+        {
+            "id": "svg-cased-shape-circle",
+            "abilities": [
+                "avatar.svg.unknown-shape"
+            ],
+            "input": {
+                "profile": "standalone",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "Circle"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#111111"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#ffffff"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><text font-size=\"48\" fill=\"#ffffff\" x=\"50%\" y=\"50%\" dy=\".1em\" style=\"line-height:1\" alignment-baseline=\"middle\" text-anchor=\"middle\" dominant-baseline=\"central\">AB</text></svg>"
+            }
+        }
+    ]
+}

@@ -1,0 +1,1247 @@
+{
+    "format_version": 1,
+    "suite": "selection",
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "precision": 14,
+        "locale": "C.UTF-8",
+        "timezone": "UTC",
+        "packages": {
+            "intervention/gif": "5.0.2",
+            "intervention/image": "4.4.2",
+            "laravel/framework": "v13.45.0",
+            "laravolt/avatar": "8.0.2",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "cases": [
+        {
+            "id": "selection-standalone-defaults",
+            "abilities": [
+                "avatar.construct",
+                "avatar.attr.getters",
+                "avatar.attr.get-attribute"
+            ],
+            "input": {
+                "profile": "standalone",
+                "config": [],
+                "ops": []
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#CCCCCC",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-laravel-config-defaults",
+            "abilities": [
+                "avatar.construct",
+                "avatar.config.visual",
+                "avatar.config.themes"
+            ],
+            "input": {
+                "profile": "laravel_config",
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Andi Budiman"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "Andi Budiman",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#03A9F4",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "background",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf",
+                        "rockwell.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-deterministic-name-a",
+            "abilities": [
+                "avatar.selection.deterministic",
+                "avatar.create"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "foregrounds": [
+                        "#000000",
+                        "#111111"
+                    ],
+                    "backgrounds": [
+                        "#111111",
+                        "#000000"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "A"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "A",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#000000",
+                    "foreground": "#111111",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-deterministic-name-aa-vs-aaa",
+            "abilities": [
+                "avatar.selection.deterministic"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [
+                        "#000000",
+                        "#111111"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "AA"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "aa"
+                    },
+                    {
+                        "op": "create",
+                        "name": "AAA"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "aaa"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "aa": {
+                        "name": "AA",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#000000",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "aaa": {
+                        "name": "AAA",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#111111",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "id": "selection-deterministic-raw-utf8-bytes",
+            "abilities": [
+                "avatar.selection.deterministic"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "ascii": true,
+                    "backgrounds": [
+                        "#111111",
+                        "#222222",
+                        "#333333",
+                        "#444444",
+                        "#555555"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Bāyu"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "Bāyu",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#555555",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": true,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-deterministic-raw-email-bytes",
+            "abilities": [
+                "avatar.selection.deterministic"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [
+                        "#111111",
+                        "#222222",
+                        "#333333",
+                        "#444444",
+                        "#555555"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "adi.budi@laravolt.com"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "adi.budi@laravolt.com",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#222222",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-associative-array-order",
+            "abilities": [
+                "avatar.selection.deterministic"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": {
+                        "z": "#111111",
+                        "a": "#222222",
+                        "m": "#333333"
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "A"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "A",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#333333",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-empty-palette-fallback",
+            "abilities": [
+                "avatar.selection.deterministic"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [],
+                    "foregrounds": []
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Alice"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "Alice",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#CCCCCC",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-empty-name-membership",
+            "abilities": [
+                "avatar.selection.deterministic"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [
+                        "#111111",
+                        "#222222",
+                        "#333333"
+                    ],
+                    "foregrounds": [
+                        "#eeeeee",
+                        "#ffffff"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": ""
+                    },
+                    {
+                        "op": "check_membership"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "background_in_palette": true,
+                    "foreground_in_palette": true,
+                    "shape": "circle"
+                }
+            }
+        },
+        {
+            "id": "selection-theme-wildcard-and-override",
+            "abilities": [
+                "avatar.set-theme",
+                "avatar.add-theme",
+                "avatar.apply-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "theme": "*",
+                    "themes": {
+                        "dark": {
+                            "backgrounds": [
+                                "#000000",
+                                "#111111"
+                            ],
+                            "foregrounds": [
+                                "#EEEEEE",
+                                "#FFFFFF"
+                            ]
+                        },
+                        "light": {
+                            "backgrounds": [
+                                "#FFFFFF",
+                                "#EEEEEE"
+                            ],
+                            "foregrounds": [
+                                "#000000",
+                                "#111111"
+                            ]
+                        }
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Bay"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "wildcard"
+                    },
+                    {
+                        "op": "setTheme",
+                        "theme": "light"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "override_light"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "wildcard": {
+                        "name": "Bay",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#000000",
+                        "foreground": "#EEEEEE",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "override_light": {
+                        "name": "Bay",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#FFFFFF",
+                        "foreground": "#000000",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "id": "selection-theme-array-wildcard",
+            "abilities": [
+                "avatar.set-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "theme": [
+                        "*"
+                    ],
+                    "themes": {
+                        "t1": {
+                            "backgrounds": [
+                                "#111111"
+                            ]
+                        },
+                        "t2": {
+                            "backgrounds": [
+                                "#222222"
+                            ]
+                        }
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "A"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "A",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#222222",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-theme-runtime-wildcard-noop",
+            "abilities": [
+                "avatar.set-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [
+                        "#123456"
+                    ],
+                    "themes": {
+                        "dark": {
+                            "backgrounds": [
+                                "#000000"
+                            ]
+                        }
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "A"
+                    },
+                    {
+                        "op": "setTheme",
+                        "theme": "*"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "A",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#123456",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-theme-unknown-string-noop",
+            "abilities": [
+                "avatar.set-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "foregrounds": [
+                        "#000000",
+                        "#111111"
+                    ],
+                    "backgrounds": [
+                        "#111111",
+                        "#000000"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "A"
+                    },
+                    {
+                        "op": "setTheme",
+                        "theme": "zombie"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "A",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#000000",
+                    "foreground": "#111111",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-theme-unknown-array-fallback",
+            "abilities": [
+                "avatar.set-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [
+                        "#abcdef"
+                    ],
+                    "themes": {
+                        "dark": {
+                            "backgrounds": [
+                                "#000000"
+                            ]
+                        }
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "B"
+                    },
+                    {
+                        "op": "setTheme",
+                        "theme": [
+                            "zombie",
+                            "dark"
+                        ]
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "name": "B",
+                    "initials": "",
+                    "shape": "circle",
+                    "chars": 2,
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "fontSize": 48,
+                    "fontFamily": null,
+                    "background": "#abcdef",
+                    "foreground": "#FFFFFF",
+                    "borderSize": 1,
+                    "borderColor": "foreground",
+                    "borderRadius": 0,
+                    "ascii": false,
+                    "uppercase": false,
+                    "rtl": false,
+                    "font_basename": "OpenSans-Bold.ttf",
+                    "fonts_basenames": [
+                        "OpenSans-Bold.ttf"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "selection-add-theme-and-apply-theme",
+            "abilities": [
+                "avatar.add-theme",
+                "avatar.apply-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "width": 120,
+                    "border": {
+                        "size": 2,
+                        "color": "#112233",
+                        "radius": 4
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "addTheme",
+                        "name": "brand",
+                        "theme": {
+                            "backgrounds": [
+                                "#ff0000"
+                            ],
+                            "border": {
+                                "size": 5
+                            }
+                        }
+                    },
+                    {
+                        "op": "create",
+                        "name": "Alice"
+                    },
+                    {
+                        "op": "setTheme",
+                        "theme": "brand"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "after_set_theme"
+                    },
+                    {
+                        "op": "applyTheme",
+                        "theme": {
+                            "shape": "square",
+                            "fontSize": 36
+                        }
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "after_apply_theme"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "after_set_theme": {
+                        "name": "Alice",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 120,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#ff0000",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 5,
+                        "borderColor": "#112233",
+                        "borderRadius": 4,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "after_apply_theme": {
+                        "name": "Alice",
+                        "initials": "",
+                        "shape": "square",
+                        "chars": 2,
+                        "width": 120,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 36,
+                        "fontFamily": null,
+                        "background": "#ff0000",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 2,
+                        "borderColor": "#112233",
+                        "borderRadius": 4,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "id": "selection-repeated-create-state-persistence",
+            "abilities": [
+                "avatar.create",
+                "avatar.attr.set-dimension",
+                "avatar.attr.set-shape",
+                "avatar.attr.set-border",
+                "avatar.attr.set-chars",
+                "avatar.attr.set-font-size",
+                "avatar.attr.set-font-family",
+                "avatar.attr.set-responsive"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "backgrounds": [
+                        "#111111",
+                        "#222222"
+                    ],
+                    "foregrounds": [
+                        "#eeeeee",
+                        "#ffffff"
+                    ]
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "AA"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 80,
+                        "height": 90
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 4,
+                        "color": "#ff00ff",
+                        "radius": 6
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 3
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 30
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": "Inter"
+                    },
+                    {
+                        "op": "setResponsive",
+                        "responsive": true
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "first"
+                    },
+                    {
+                        "op": "create",
+                        "name": "AAA"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "second"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "first": {
+                        "name": "AA",
+                        "initials": "",
+                        "shape": "square",
+                        "chars": 3,
+                        "width": 80,
+                        "height": 90,
+                        "responsive": true,
+                        "fontSize": 30,
+                        "fontFamily": "Inter",
+                        "background": "#111111",
+                        "foreground": "#eeeeee",
+                        "borderSize": 4,
+                        "borderColor": "#ff00ff",
+                        "borderRadius": 6,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "second": {
+                        "name": "AAA",
+                        "initials": "",
+                        "shape": "square",
+                        "chars": 3,
+                        "width": 80,
+                        "height": 90,
+                        "responsive": true,
+                        "fontSize": 30,
+                        "fontFamily": "Inter",
+                        "background": "#222222",
+                        "foreground": "#ffffff",
+                        "borderSize": 4,
+                        "borderColor": "#ff00ff",
+                        "borderRadius": 6,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "id": "selection-setters-and-getters",
+            "abilities": [
+                "avatar.attr.set-background",
+                "avatar.attr.set-foreground",
+                "avatar.attr.set-dimension",
+                "avatar.attr.set-responsive",
+                "avatar.attr.set-font-size",
+                "avatar.attr.set-font-family",
+                "avatar.attr.set-border",
+                "avatar.attr.set-border-radius",
+                "avatar.attr.set-shape",
+                "avatar.attr.set-chars",
+                "avatar.attr.getters",
+                "avatar.attr.get-attribute"
+            ],
+            "input": {
+                "profile": "standalone",
+                "config": [],
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Citra Kirana"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "before_render"
+                    },
+                    {
+                        "op": "setBackground",
+                        "color": "#112233"
+                    },
+                    {
+                        "op": "setForeground",
+                        "color": "#445566"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 64,
+                        "height": 0
+                    },
+                    {
+                        "op": "setResponsive",
+                        "responsive": true
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 22.5
+                    },
+                    {
+                        "op": "setFontFamily",
+                        "family": "Lato"
+                    },
+                    {
+                        "op": "setBorder",
+                        "size": 3,
+                        "color": "foreground"
+                    },
+                    {
+                        "op": "setBorderRadius",
+                        "radius": 12
+                    },
+                    {
+                        "op": "setShape",
+                        "shape": "square"
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 1
+                    },
+                    {
+                        "op": "toSvg"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "after_svg"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "before_render": {
+                        "name": "Citra Kirana",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "after_svg": {
+                        "name": "Citra Kirana",
+                        "initials": "C",
+                        "shape": "square",
+                        "chars": 1,
+                        "width": 64,
+                        "height": 64,
+                        "responsive": true,
+                        "fontSize": 22.5,
+                        "fontFamily": "Lato",
+                        "background": "#112233",
+                        "foreground": "#445566",
+                        "borderSize": 3,
+                        "borderColor": "foreground",
+                        "borderRadius": 12,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "id": "selection-set-font-valid-and-invalid",
+            "abilities": [
+                "avatar.attr.set-font"
+            ],
+            "input": {
+                "profile": "standalone",
+                "config": [],
+                "ops": [
+                    {
+                        "op": "setFont",
+                        "path": "$OPENSANS"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "valid"
+                    },
+                    {
+                        "op": "setFont",
+                        "path": "/nonexistent/invalid-font.ttf"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "invalid_ignored"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "valid": {
+                        "name": "",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "invalid_ignored": {
+                        "name": "",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 100,
+                        "height": 100,
+                        "responsive": false,
+                        "fontSize": 48,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        }
+    ]
+}

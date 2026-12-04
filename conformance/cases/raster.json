@@ -1,0 +1,160 @@
+{
+  "suite": "raster",
+  "cases": [
+    {
+      "id": "raster-circle-opensans",
+      "abilities": ["avatar.raster.build", "avatar.raster.image-object", "avatar.raster.fonts"],
+      "input": {
+        "op": "render",
+        "name": "Andi Budiman",
+        "shape": "circle",
+        "width": 100,
+        "height": 100,
+        "fontSize": 48,
+        "background": "#2196F3",
+        "foreground": "#FFFFFF",
+        "border": { "size": 4, "color": "#111111" },
+        "ref_png": "circle_100.png"
+      }
+    },
+    {
+      "id": "raster-square-opensans",
+      "abilities": ["avatar.raster.build", "avatar.raster.image-object"],
+      "input": {
+        "op": "render",
+        "name": "Andi Budiman",
+        "shape": "square",
+        "width": 100,
+        "height": 100,
+        "fontSize": 48,
+        "background": "#4CAF50",
+        "foreground": "#FFFFFF",
+        "border": { "size": 4, "color": "#000000" },
+        "ref_png": "square_100.png"
+      }
+    },
+    {
+      "id": "raster-non-square-circle",
+      "abilities": ["avatar.raster.build"],
+      "input": {
+        "op": "render",
+        "name": "AB",
+        "shape": "circle",
+        "width": 120,
+        "height": 80,
+        "fontSize": 32,
+        "background": "#f44336",
+        "foreground": "#FFFFFF",
+        "border": { "size": 2, "color": "background" },
+        "ref_png": "circle_120x80.png"
+      }
+    },
+    {
+      "id": "raster-empty-initials",
+      "abilities": ["avatar.raster.build", "avatar.initials.empty"],
+      "input": {
+        "op": "render",
+        "name": "",
+        "shape": "square",
+        "width": 64,
+        "height": 64,
+        "fontSize": 28,
+        "background": "#9C27B0",
+        "foreground": "#FFFFFF",
+        "border": { "size": 0, "color": "background" },
+        "ref_png": "empty_64.png"
+      }
+    },
+    {
+      "id": "raster-zero-initials-php-empty-quirk",
+      "abilities": ["avatar.raster.build"],
+      "input": {
+        "op": "render",
+        "name": "0",
+        "shape": "square",
+        "width": 64,
+        "height": 64,
+        "fontSize": 32,
+        "background": "#3F51B5",
+        "foreground": "#FFFFFF",
+        "border": { "size": 0, "color": "background" },
+        "ref_png": "zero_64.png"
+      }
+    },
+    {
+      "id": "raster-invalid-shape-error",
+      "abilities": ["avatar.raster.build", "avatar.attr.set-shape"],
+      "input": {
+        "op": "render",
+        "name": "Test",
+        "shape": "triangle",
+        "width": 64,
+        "height": 64,
+        "fontSize": 28,
+        "background": "#3F51B5",
+        "foreground": "#FFFFFF",
+        "border": { "size": 0, "color": "background" }
+      }
+    },
+    {
+      "id": "raster-cased-shape-circle",
+      "abilities": ["avatar.raster.build", "avatar.attr.set-shape"],
+      "input": {
+        "op": "render",
+        "name": "Test",
+        "shape": "Circle",
+        "width": 64,
+        "height": 64,
+        "fontSize": 28,
+        "background": "#3F51B5",
+        "foreground": "#FFFFFF",
+        "border": { "size": 0, "color": "background" }
+      }
+    },
+    {
+      "id": "raster-to-base64-and-to-string",
+      "abilities": ["avatar.raster.base64", "avatar.raster.to-string"],
+      "input": {
+        "op": "base64_and_tostring",
+        "name": "Citra",
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "id": "raster-save-png-jpg-webp",
+      "abilities": ["avatar.raster.save"],
+      "input": {
+        "op": "save_formats",
+        "name": "Susilo Bambang Yudhoyono",
+        "width": 64,
+        "height": 64,
+        "formats": [
+          { "ext": "png", "quality": 90 },
+          { "ext": "jpg", "quality": 95 },
+          { "ext": "webp", "quality": 85 }
+        ]
+      }
+    },
+    {
+      "id": "raster-cache-hit-and-miss",
+      "abilities": ["avatar.raster.base64", "avatar.config.cache"],
+      "input": { "op": "cache_scenario_hit_miss" }
+    },
+    {
+      "id": "raster-cache-distinct-keys-issue-182",
+      "abilities": ["avatar.raster.base64", "avatar.config.cache"],
+      "input": { "op": "cache_scenario_distinct_keys" }
+    },
+    {
+      "id": "raster-cache-incomplete-class-recovery",
+      "abilities": ["avatar.raster.base64", "avatar.config.cache"],
+      "input": { "op": "cache_scenario_incomplete_class" }
+    },
+    {
+      "id": "raster-cache-disabled-and-duration",
+      "abilities": ["avatar.raster.base64", "avatar.config.cache"],
+      "input": { "op": "cache_scenario_disabled_and_duration" }
+    }
+  ]
+}

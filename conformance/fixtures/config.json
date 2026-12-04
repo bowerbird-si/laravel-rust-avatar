@@ -1,0 +1,414 @@
+{
+    "format_version": 1,
+    "suite": "config",
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "precision": 14,
+        "locale": "C.UTF-8",
+        "timezone": "UTC",
+        "packages": {
+            "intervention/gif": "5.0.2",
+            "intervention/image": "4.4.2",
+            "laravel/framework": "v13.45.0",
+            "laravolt/avatar": "8.0.2",
+            "voku/portable-ascii": "2.1.1"
+        }
+    },
+    "cases": [
+        {
+            "id": "config-base-defaults",
+            "abilities": [
+                "avatar.config.driver",
+                "avatar.config.cache",
+                "avatar.config.generator",
+                "avatar.config.visual",
+                "avatar.config.themes",
+                "avatar.raster.fonts"
+            ],
+            "input": {
+                "op": "snapshot_base_config"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "driver": "gd",
+                    "cache": {
+                        "enabled": true,
+                        "key_prefix": "avatar_",
+                        "duration": 86400
+                    },
+                    "generator": "Laravolt\\Avatar\\Generator\\DefaultGenerator",
+                    "ascii": false,
+                    "shape": "circle",
+                    "width": 100,
+                    "height": 100,
+                    "responsive": false,
+                    "chars": 2,
+                    "fontSize": 48,
+                    "uppercase": false,
+                    "rtl": false,
+                    "fonts": [
+                        "OpenSans-Bold.ttf",
+                        "rockwell.ttf"
+                    ],
+                    "foregrounds": [
+                        "#FFFFFF"
+                    ],
+                    "backgrounds": [
+                        "#f44336",
+                        "#E91E63",
+                        "#9C27B0",
+                        "#673AB7",
+                        "#3F51B5",
+                        "#2196F3",
+                        "#03A9F4",
+                        "#00BCD4",
+                        "#009688",
+                        "#4CAF50",
+                        "#8BC34A",
+                        "#CDDC39",
+                        "#FFC107",
+                        "#FF9800",
+                        "#FF5722"
+                    ],
+                    "border": {
+                        "size": 1,
+                        "color": "background",
+                        "radius": 0
+                    },
+                    "theme": [
+                        "colorful"
+                    ],
+                    "themes": {
+                        "grayscale-light": {
+                            "backgrounds": [
+                                "#edf2f7",
+                                "#e2e8f0",
+                                "#cbd5e0"
+                            ],
+                            "foregrounds": [
+                                "#a0aec0"
+                            ]
+                        },
+                        "grayscale-dark": {
+                            "backgrounds": [
+                                "#2d3748",
+                                "#4a5568",
+                                "#718096"
+                            ],
+                            "foregrounds": [
+                                "#e2e8f0"
+                            ]
+                        },
+                        "colorful": {
+                            "backgrounds": [
+                                "#f44336",
+                                "#E91E63",
+                                "#9C27B0",
+                                "#673AB7",
+                                "#3F51B5",
+                                "#2196F3",
+                                "#03A9F4",
+                                "#00BCD4",
+                                "#009688",
+                                "#4CAF50",
+                                "#8BC34A",
+                                "#CDDC39",
+                                "#FFC107",
+                                "#FF9800",
+                                "#FF5722"
+                            ],
+                            "foregrounds": [
+                                "#FFFFFF"
+                            ]
+                        },
+                        "pastel": {
+                            "backgrounds": [
+                                "#ef9a9a",
+                                "#F48FB1",
+                                "#CE93D8",
+                                "#B39DDB",
+                                "#9FA8DA",
+                                "#90CAF9",
+                                "#81D4FA",
+                                "#80DEEA",
+                                "#80CBC4",
+                                "#A5D6A7",
+                                "#E6EE9C",
+                                "#FFAB91",
+                                "#FFCCBC",
+                                "#D7CCC8"
+                            ],
+                            "foregrounds": [
+                                "#FFF"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "config-hd-defaults",
+            "abilities": [
+                "avatar.hd.config",
+                "avatar.hd.config-unused"
+            ],
+            "input": {
+                "op": "snapshot_hd_config"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "hd": {
+                        "enabled": true,
+                        "width": 512,
+                        "height": 512,
+                        "fontSize": 192,
+                        "quality": {
+                            "png": 95,
+                            "jpg": 90,
+                            "webp": 85
+                        },
+                        "antialiasing": true,
+                        "dpi": 300
+                    },
+                    "export": {
+                        "format": "png",
+                        "path": "avatars",
+                        "filename_pattern": "{hash}_{timestamp}.{format}",
+                        "multiple_formats": false,
+                        "progressive_jpeg": true,
+                        "webp_lossless": false
+                    },
+                    "performance": {
+                        "file_cache": true,
+                        "size_based_cache": true,
+                        "preload_fonts": true,
+                        "background_processing": false,
+                        "lazy_loading": true,
+                        "compression": {
+                            "png": 6,
+                            "webp": 80
+                        }
+                    },
+                    "storage": {
+                        "auto_cleanup": true,
+                        "max_age_days": 30,
+                        "max_storage_mb": 500,
+                        "disk": "local",
+                        "cdn_url": null,
+                        "metrics": false
+                    },
+                    "hd_themes": {
+                        "ultra-hd": {
+                            "width": 1024,
+                            "height": 1024,
+                            "fontSize": 384,
+                            "backgrounds": [
+                                "#667eea",
+                                "#764ba2",
+                                "#f093fb",
+                                "#f5576c",
+                                "#4facfe",
+                                "#00f2fe",
+                                "#43e97b",
+                                "#38f9d7",
+                                "#ffecd2",
+                                "#fcb69f",
+                                "#a8edea",
+                                "#fed6e3"
+                            ],
+                            "foregrounds": [
+                                "#FFFFFF"
+                            ],
+                            "border": {
+                                "size": 4,
+                                "color": "foreground",
+                                "radius": 8
+                            }
+                        },
+                        "retina": {
+                            "width": 512,
+                            "height": 512,
+                            "fontSize": 192,
+                            "backgrounds": [
+                                "#667eea",
+                                "#764ba2",
+                                "#f093fb",
+                                "#f5576c",
+                                "#4facfe",
+                                "#00f2fe",
+                                "#43e97b",
+                                "#38f9d7"
+                            ],
+                            "foregrounds": [
+                                "#FFFFFF"
+                            ]
+                        },
+                        "material-hd": {
+                            "width": 384,
+                            "height": 384,
+                            "fontSize": 144,
+                            "shape": "circle",
+                            "backgrounds": [
+                                "#1976D2",
+                                "#388E3C",
+                                "#F57C00",
+                                "#7B1FA2",
+                                "#5D4037",
+                                "#455A64",
+                                "#E64A19",
+                                "#00796B"
+                            ],
+                            "foregrounds": [
+                                "#FFFFFF"
+                            ],
+                            "border": {
+                                "size": 2,
+                                "color": "background",
+                                "radius": 0
+                            }
+                        }
+                    },
+                    "responsive_sizes": {
+                        "thumbnail": {
+                            "width": 64,
+                            "height": 64,
+                            "fontSize": 24
+                        },
+                        "small": {
+                            "width": 128,
+                            "height": 128,
+                            "fontSize": 48
+                        },
+                        "medium": {
+                            "width": 256,
+                            "height": 256,
+                            "fontSize": 96
+                        },
+                        "large": {
+                            "width": 512,
+                            "height": 512,
+                            "fontSize": 192
+                        },
+                        "xl": {
+                            "width": 768,
+                            "height": 768,
+                            "fontSize": 288
+                        },
+                        "xxl": {
+                            "width": 1024,
+                            "height": 1024,
+                            "fontSize": 384
+                        }
+                    },
+                    "features": {
+                        "sprites": false,
+                        "variations": false,
+                        "placeholders": true,
+                        "aspect_ratios": false,
+                        "watermark": {
+                            "enabled": false,
+                            "text": "",
+                            "opacity": 0.3,
+                            "position": "bottom-right"
+                        }
+                    },
+                    "api": {
+                        "enabled": true,
+                        "rate_limit": 60,
+                        "cors": true,
+                        "auth": false,
+                        "headers": {
+                            "Cache-Control": "public, max-age=31536000",
+                            "Expires": "<RFC7231_PLUS_1Y>"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "id": "config-hd-duplicate-equivalence",
+            "abilities": [
+                "avatar.hd.config",
+                "avatar.hd.config-unused"
+            ],
+            "input": {
+                "op": "compare_hd_config_files"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "identical_excluding_dynamic_expires": true
+                }
+            }
+        },
+        {
+            "id": "provider-laravel-metadata",
+            "abilities": [
+                "avatar.laravel.provider",
+                "avatar.laravel.facade"
+            ],
+            "input": {
+                "op": "snapshot_laravel_provider"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "provider": {
+                        "provides": [
+                            "avatar",
+                            "avatar.generator"
+                        ],
+                        "defer": false
+                    },
+                    "facade_accessor": "avatar",
+                    "composer_laravel": {
+                        "providers": [
+                            "Laravolt\\Avatar\\ServiceProvider"
+                        ],
+                        "aliases": {
+                            "Avatar": "Laravolt\\Avatar\\Facade"
+                        }
+                    },
+                    "config_merge_keys": [
+                        "laravolt.avatar",
+                        "laravolt.avatar.hd"
+                    ],
+                    "publish_targets": [
+                        "laravolt/avatar.php",
+                        "laravolt/avatar-hd.php"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "provider-lumen-metadata",
+            "abilities": [
+                "avatar.laravel.lumen"
+            ],
+            "input": {
+                "op": "snapshot_lumen_provider"
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "provider": {
+                        "provides": [
+                            "avatar",
+                            "avatar.generator"
+                        ],
+                        "defer": false
+                    },
+                    "config_merge_keys": [
+                        "laravolt.avatar"
+                    ],
+                    "publish_targets": [
+                        "laravolt/avatar.php"
+                    ]
+                }
+            }
+        }
+    ]
+}

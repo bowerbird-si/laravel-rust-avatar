@@ -4,8 +4,9 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.4",
-        "laravolt/avatar": "8.0.2"
+        "php": "^8.5",
+        "laravolt/avatar": "8.0.2",
+        "laravel/framework": "^13.0"
     },
     "config": {
         "sort-packages": true

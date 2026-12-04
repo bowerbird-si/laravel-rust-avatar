@@ -1,0 +1,110 @@
+{
+  "suite": "hd",
+  "cases": [
+    {
+      "id": "hd-response-defaults-and-setters",
+      "abilities": ["avatar.hd.create", "avatar.hd.config"],
+      "input": { "op": "hd_defaults_and_setters" }
+    },
+    {
+      "id": "hd-response-forced-imagick-on-gd-only",
+      "abilities": ["avatar.hd.create"],
+      "input": { "op": "hd_forced_imagick_error" }
+    },
+    {
+      "id": "hd-response-to-response-v4-error",
+      "abilities": ["avatar.hd.response"],
+      "input": { "op": "hd_to_response_png" }
+    },
+    {
+      "id": "hd-response-to-response-invalid-format",
+      "abilities": ["avatar.hd.response"],
+      "input": { "op": "hd_to_response_invalid" }
+    },
+    {
+      "id": "hd-response-to-placeholder-v4-error",
+      "abilities": ["avatar.hd.placeholder"],
+      "input": { "op": "hd_to_placeholder" }
+    },
+    {
+      "id": "hd-response-export-v4-error",
+      "abilities": ["avatar.hd.export"],
+      "input": { "op": "hd_export_png" }
+    },
+    {
+      "id": "hd-response-export-responsive-v4-error",
+      "abilities": ["avatar.hd.export"],
+      "input": { "op": "hd_export_responsive" }
+    },
+    {
+      "id": "hd-response-cached-url-reuses-file",
+      "abilities": ["avatar.hd.cached-url"],
+      "input": { "op": "hd_cached_url_reuse" }
+    },
+    {
+      "id": "hd-response-content-hash-and-filename",
+      "abilities": ["avatar.hd.create", "avatar.hd.export"],
+      "input": { "op": "hd_content_hash_and_filename" }
+    },
+    {
+      "id": "hd-response-cleanup-and-stats",
+      "abilities": ["avatar.hd.cleanup-stats"],
+      "input": { "op": "hd_cleanup_and_stats" }
+    },
+    {
+      "id": "hd-response-batch-export-v4-error",
+      "abilities": ["avatar.hd.batch-export"],
+      "input": { "op": "hd_batch_export" }
+    },
+    {
+      "id": "export-formats-options-stats",
+      "abilities": ["avatar.export.image"],
+      "input": { "op": "image_export_metadata" }
+    },
+    {
+      "id": "export-sanitize-filename",
+      "abilities": ["avatar.export.responsive-bulk"],
+      "input": { "op": "image_export_sanitize_filename" }
+    },
+    {
+      "id": "export-watermark-positions",
+      "abilities": ["avatar.export.watermark"],
+      "input": { "op": "image_export_watermark_positions" }
+    },
+    {
+      "id": "export-image-writes-then-type-error",
+      "abilities": ["avatar.export.image"],
+      "input": { "op": "image_export_write_then_error" }
+    },
+    {
+      "id": "export-sprite-sheet",
+      "abilities": ["avatar.export.sprite-sheet"],
+      "input": { "op": "image_export_sprite_sheet" }
+    },
+    {
+      "id": "storage-config-and-filename-and-cache-key",
+      "abilities": ["avatar.storage.store", "avatar.storage.cached-url"],
+      "input": { "op": "storage_config_and_keys" }
+    },
+    {
+      "id": "storage-unlimited-quota-issue-214",
+      "abilities": ["avatar.storage.cleanup"],
+      "input": { "op": "storage_unlimited_quota" }
+    },
+    {
+      "id": "storage-cleanup-old-large-duplicates",
+      "abilities": ["avatar.storage.cleanup"],
+      "input": { "op": "storage_cleanup_all" }
+    },
+    {
+      "id": "storage-cached-or-generate-reuse",
+      "abilities": ["avatar.storage.cached-url"],
+      "input": { "op": "storage_cached_or_generate" }
+    },
+    {
+      "id": "hd-avatar-info-and-health-check",
+      "abilities": ["avatar.hd.orchestration"],
+      "input": { "op": "hd_avatar_info_and_health" }
+    }
+  ]
+}

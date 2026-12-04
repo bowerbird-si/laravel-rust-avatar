@@ -1,0 +1,286 @@
+{
+  "suite": "selection",
+  "cases": [
+    {
+      "id": "selection-standalone-defaults",
+      "abilities": ["avatar.construct", "avatar.attr.getters", "avatar.attr.get-attribute"],
+      "input": { "profile": "standalone", "config": {}, "ops": [] }
+    },
+    {
+      "id": "selection-laravel-config-defaults",
+      "abilities": ["avatar.construct", "avatar.config.visual", "avatar.config.themes"],
+      "input": {
+        "profile": "laravel_config",
+        "ops": [{ "op": "create", "name": "Andi Budiman" }]
+      }
+    },
+    {
+      "id": "selection-deterministic-name-a",
+      "abilities": ["avatar.selection.deterministic", "avatar.create"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "foregrounds": ["#000000", "#111111"],
+          "backgrounds": ["#111111", "#000000"]
+        },
+        "ops": [{ "op": "create", "name": "A" }]
+      }
+    },
+    {
+      "id": "selection-deterministic-name-aa-vs-aaa",
+      "abilities": ["avatar.selection.deterministic"],
+      "input": {
+        "profile": "custom",
+        "config": { "backgrounds": ["#000000", "#111111"] },
+        "ops": [
+          { "op": "create", "name": "AA" },
+          { "op": "snapshot", "label": "aa" },
+          { "op": "create", "name": "AAA" },
+          { "op": "snapshot", "label": "aaa" }
+        ]
+      }
+    },
+    {
+      "id": "selection-deterministic-raw-utf8-bytes",
+      "abilities": ["avatar.selection.deterministic"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "ascii": true,
+          "backgrounds": ["#111111", "#222222", "#333333", "#444444", "#555555"]
+        },
+        "ops": [{ "op": "create", "name": "Bāyu" }]
+      }
+    },
+    {
+      "id": "selection-deterministic-raw-email-bytes",
+      "abilities": ["avatar.selection.deterministic"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "backgrounds": ["#111111", "#222222", "#333333", "#444444", "#555555"]
+        },
+        "ops": [{ "op": "create", "name": "adi.budi@laravolt.com" }]
+      }
+    },
+    {
+      "id": "selection-associative-array-order",
+      "abilities": ["avatar.selection.deterministic"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "backgrounds": { "z": "#111111", "a": "#222222", "m": "#333333" }
+        },
+        "ops": [{ "op": "create", "name": "A" }]
+      }
+    },
+    {
+      "id": "selection-empty-palette-fallback",
+      "abilities": ["avatar.selection.deterministic"],
+      "input": {
+        "profile": "custom",
+        "config": { "backgrounds": [], "foregrounds": [] },
+        "ops": [{ "op": "create", "name": "Alice" }]
+      }
+    },
+    {
+      "id": "selection-empty-name-membership",
+      "abilities": ["avatar.selection.deterministic"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "backgrounds": ["#111111", "#222222", "#333333"],
+          "foregrounds": ["#eeeeee", "#ffffff"]
+        },
+        "ops": [
+          { "op": "create", "name": "" },
+          { "op": "check_membership" }
+        ]
+      }
+    },
+    {
+      "id": "selection-theme-wildcard-and-override",
+      "abilities": ["avatar.set-theme", "avatar.add-theme", "avatar.apply-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "theme": "*",
+          "themes": {
+            "dark": {
+              "backgrounds": ["#000000", "#111111"],
+              "foregrounds": ["#EEEEEE", "#FFFFFF"]
+            },
+            "light": {
+              "backgrounds": ["#FFFFFF", "#EEEEEE"],
+              "foregrounds": ["#000000", "#111111"]
+            }
+          }
+        },
+        "ops": [
+          { "op": "create", "name": "Bay" },
+          { "op": "snapshot", "label": "wildcard" },
+          { "op": "setTheme", "theme": "light" },
+          { "op": "snapshot", "label": "override_light" }
+        ]
+      }
+    },
+    {
+      "id": "selection-theme-array-wildcard",
+      "abilities": ["avatar.set-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "theme": ["*"],
+          "themes": {
+            "t1": { "backgrounds": ["#111111"] },
+            "t2": { "backgrounds": ["#222222"] }
+          }
+        },
+        "ops": [{ "op": "create", "name": "A" }]
+      }
+    },
+    {
+      "id": "selection-theme-runtime-wildcard-noop",
+      "abilities": ["avatar.set-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "backgrounds": ["#123456"],
+          "themes": {
+            "dark": { "backgrounds": ["#000000"] }
+          }
+        },
+        "ops": [
+          { "op": "create", "name": "A" },
+          { "op": "setTheme", "theme": "*" }
+        ]
+      }
+    },
+    {
+      "id": "selection-theme-unknown-string-noop",
+      "abilities": ["avatar.set-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "foregrounds": ["#000000", "#111111"],
+          "backgrounds": ["#111111", "#000000"]
+        },
+        "ops": [
+          { "op": "create", "name": "A" },
+          { "op": "setTheme", "theme": "zombie" }
+        ]
+      }
+    },
+    {
+      "id": "selection-theme-unknown-array-fallback",
+      "abilities": ["avatar.set-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "backgrounds": ["#abcdef"],
+          "themes": {
+            "dark": { "backgrounds": ["#000000"] }
+          }
+        },
+        "ops": [
+          { "op": "create", "name": "B" },
+          { "op": "setTheme", "theme": ["zombie", "dark"] }
+        ]
+      }
+    },
+    {
+      "id": "selection-add-theme-and-apply-theme",
+      "abilities": ["avatar.add-theme", "avatar.apply-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "width": 120,
+          "border": { "size": 2, "color": "#112233", "radius": 4 }
+        },
+        "ops": [
+          { "op": "addTheme", "name": "brand", "theme": { "backgrounds": ["#ff0000"], "border": { "size": 5 } } },
+          { "op": "create", "name": "Alice" },
+          { "op": "setTheme", "theme": "brand" },
+          { "op": "snapshot", "label": "after_set_theme" },
+          { "op": "applyTheme", "theme": { "shape": "square", "fontSize": 36 } },
+          { "op": "snapshot", "label": "after_apply_theme" }
+        ]
+      }
+    },
+    {
+      "id": "selection-repeated-create-state-persistence",
+      "abilities": ["avatar.create", "avatar.attr.set-dimension", "avatar.attr.set-shape", "avatar.attr.set-border", "avatar.attr.set-chars", "avatar.attr.set-font-size", "avatar.attr.set-font-family", "avatar.attr.set-responsive"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "backgrounds": ["#111111", "#222222"],
+          "foregrounds": ["#eeeeee", "#ffffff"]
+        },
+        "ops": [
+          { "op": "create", "name": "AA" },
+          { "op": "setDimension", "width": 80, "height": 90 },
+          { "op": "setShape", "shape": "square" },
+          { "op": "setBorder", "size": 4, "color": "#ff00ff", "radius": 6 },
+          { "op": "setChars", "chars": 3 },
+          { "op": "setFontSize", "size": 30 },
+          { "op": "setFontFamily", "family": "Inter" },
+          { "op": "setResponsive", "responsive": true },
+          { "op": "snapshot", "label": "first" },
+          { "op": "create", "name": "AAA" },
+          { "op": "snapshot", "label": "second" }
+        ]
+      }
+    },
+    {
+      "id": "selection-setters-and-getters",
+      "abilities": [
+        "avatar.attr.set-background",
+        "avatar.attr.set-foreground",
+        "avatar.attr.set-dimension",
+        "avatar.attr.set-responsive",
+        "avatar.attr.set-font-size",
+        "avatar.attr.set-font-family",
+        "avatar.attr.set-border",
+        "avatar.attr.set-border-radius",
+        "avatar.attr.set-shape",
+        "avatar.attr.set-chars",
+        "avatar.attr.getters",
+        "avatar.attr.get-attribute"
+      ],
+      "input": {
+        "profile": "standalone",
+        "config": {},
+        "ops": [
+          { "op": "create", "name": "Citra Kirana" },
+          { "op": "snapshot", "label": "before_render" },
+          { "op": "setBackground", "color": "#112233" },
+          { "op": "setForeground", "color": "#445566" },
+          { "op": "setDimension", "width": 64, "height": 0 },
+          { "op": "setResponsive", "responsive": true },
+          { "op": "setFontSize", "size": 22.5 },
+          { "op": "setFontFamily", "family": "Lato" },
+          { "op": "setBorder", "size": 3, "color": "foreground" },
+          { "op": "setBorderRadius", "radius": 12 },
+          { "op": "setShape", "shape": "square" },
+          { "op": "setChars", "chars": 1 },
+          { "op": "toSvg" },
+          { "op": "snapshot", "label": "after_svg" }
+        ]
+      }
+    },
+    {
+      "id": "selection-set-font-valid-and-invalid",
+      "abilities": ["avatar.attr.set-font"],
+      "input": {
+        "profile": "standalone",
+        "config": {},
+        "ops": [
+          { "op": "setFont", "path": "$OPENSANS" },
+          { "op": "snapshot", "label": "valid" },
+          { "op": "setFont", "path": "/nonexistent/invalid-font.ttf" },
+          { "op": "snapshot", "label": "invalid_ignored" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "suite": "gravatar",
+  "cases": [
+    {
+      "id": "gravatar-default-width-88",
+      "abilities": ["avatar.gravatar.url"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 88, "params": null }
+    },
+    {
+      "id": "gravatar-default-width-100",
+      "abilities": ["avatar.gravatar.url"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": null }
+    },
+    {
+      "id": "gravatar-width-zero-omits-s",
+      "abilities": ["avatar.gravatar.url"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 0, "params": null }
+    },
+    {
+      "id": "gravatar-negative-width",
+      "abilities": ["avatar.gravatar.url"],
+      "input": { "name": "uyab.exe@gmail.com", "width": -10, "params": null }
+    },
+    {
+      "id": "gravatar-trim-and-ascii-lowercase",
+      "abilities": ["avatar.gravatar.url"],
+      "input": { "name": "  Uyab.Exe@GMAIL.COM \t\n\r\u000b\u0000", "width": 100, "params": null }
+    },
+    {
+      "id": "gravatar-non-ascii-not-lowercased",
+      "abilities": ["avatar.gravatar.url"],
+      "input": { "name": "É@example.com", "width": 100, "params": null }
+    },
+    {
+      "id": "gravatar-param-default",
+      "abilities": ["avatar.gravatar.params"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "d": "identicon" } }
+    },
+    {
+      "id": "gravatar-param-default-and-rating",
+      "abilities": ["avatar.gravatar.params"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "d": "identicon", "r": "pg" } }
+    },
+    {
+      "id": "gravatar-param-override-size",
+      "abilities": ["avatar.gravatar.params"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "s": "300" } }
+    },
+    {
+      "id": "gravatar-param-sorted-keys",
+      "abilities": ["avatar.gravatar.params"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "z": "last", "a": "first", "d": "mp" } }
+    },
+    {
+      "id": "gravatar-param-reserved-url-raw",
+      "abilities": ["avatar.gravatar.params"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "d": "https://example.com/fallback.png?a=1&b=2" } }
+    }
+  ]
+}

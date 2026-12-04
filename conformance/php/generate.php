@@ -182,7 +182,16 @@ function normalizeConfigPaths(array $cfg): array
     return $cfg;
 }
 
-function inspectImageBytes(string $bytes): array
+/**
+ * Rasteriser-independent probes for a generated avatar image.
+ *
+ * `fill` and `border` sit in solid areas away from the glyph, so they only change when PHP's
+ * shape, colour or transparency behaviour changes. `glyph_bounds` and `glyph_ink_pixels` depend
+ * on the pinned image's font rasteriser; ports compare them with a tolerance.
+ *
+ * @param int $borderSize the avatar's border size in pixels (0 = none)
+ */
+function inspectImageBytes(string $bytes, int $borderSize = 0): array
 {
     $info = getimagesizefromstring($bytes);
     if ($info === false) {
@@ -194,6 +203,8 @@ function inspectImageBytes(string $bytes): array
     }
     $w = imagesx($gd);
     $h = imagesy($gd);
+    $cx = intdiv($w, 2);
+    $cy = intdiv($h, 2);
 
     $pixelAt = static function ($gd, int $x, int $y): array {
         $idx = imagecolorat($gd, $x, $y);
@@ -204,23 +215,34 @@ function inspectImageBytes(string $bytes): array
         return [$rgba['red'], $rgba['green'], $rgba['blue'], $alpha255];
     };
 
+    $clampY = static fn (int $y): int => min(max($y, 0), $h - 1);
     $samples = [
-        'top_left' => $pixelAt($gd, 0, 0),
-        'top_center' => $pixelAt($gd, (int) floor($w / 2), 0),
-        'mid_left' => $pixelAt($gd, 0, (int) floor($h / 2)),
-        'center' => $pixelAt($gd, (int) floor($w / 2), (int) floor($h / 2)),
-        'interior_sample' => $pixelAt($gd, (int) floor($w * 0.25), (int) floor($h * 0.25)),
+        'corner' => $pixelAt($gd, 0, 0),
+        'corner_opposite' => $pixelAt($gd, $w - 1, $h - 1),
+        'center' => $pixelAt($gd, $cx, $cy),
+        // top-centre, inside the stroke band of a bordered circle or square
+        'border' => $borderSize > 0 ? $pixelAt($gd, $cx, $clampY(intdiv($borderSize, 2))) : null,
+        // top-centre below the stroke band and above the glyph: solid fill
+        'fill' => $pixelAt($gd, $cx, $clampY($borderSize + 2)),
+        'fill_left' => $pixelAt($gd, intdiv($w, 4), $clampY($borderSize + 2)),
     ];
+    if ($samples['border'] === null) {
+        unset($samples['border']);
+    }
 
-    // Estimate glyph bounding box: pixels whose RGB differs from interior_sample by > 30 and alpha > 128
-    $bg = $samples['interior_sample'];
+    // Glyph ink: opaque pixels in the middle band whose colour is far from the fill colour
+    $bg = $samples['fill'];
     $minX = $w;
     $minY = $h;
     $maxX = -1;
     $maxY = -1;
     $inkPixels = 0;
-    for ($y = (int) floor($h * 0.12); $y < (int) ceil($h * 0.88); $y++) {
-        for ($x = (int) floor($w * 0.12); $x < (int) ceil($w * 0.88); $x++) {
+    $x0 = (int) floor($w * 0.12);
+    $x1 = (int) ceil($w * 0.88);
+    $y0 = (int) floor($h * 0.12);
+    $y1 = (int) ceil($h * 0.88);
+    for ($y = $y0; $y < $y1; $y++) {
+        for ($x = $x0; $x < $x1; $x++) {
             $p = $pixelAt($gd, $x, $y);
             if ($p[3] < 128) {
                 continue;
@@ -228,18 +250,10 @@ function inspectImageBytes(string $bytes): array
             $dist = abs($p[0] - $bg[0]) + abs($p[1] - $bg[1]) + abs($p[2] - $bg[2]);
             if ($dist > 60) {
                 $inkPixels++;
-                if ($x < $minX) {
-                    $minX = $x;
-                }
-                if ($y < $minY) {
-                    $minY = $y;
-                }
-                if ($x > $maxX) {
-                    $maxX = $x;
-                }
-                if ($y > $maxY) {
-                    $maxY = $y;
-                }
+                $minX = min($minX, $x);
+                $minY = min($minY, $y);
+                $maxX = max($maxX, $x);
+                $maxY = max($maxY, $y);
             }
         }
     }
@@ -613,7 +627,7 @@ function runRasterCase(array $case, string $openSansPath, string $rasterRefDir):
         try {
             $img = $avatar->getImageObject();
             $pngBytes = (string) $img->encodeUsingFormat(\Intervention\Image\Format::PNG);
-            $meta = inspectImageBytes($pngBytes);
+            $meta = inspectImageBytes($pngBytes, $in['border']['size']);
             $meta['initials'] = $avatar->getInitial();
             if (isset($in['ref_png'])) {
                 file_put_contents($rasterRefDir . '/' . $in['ref_png'], $pngBytes);
@@ -638,7 +652,7 @@ function runRasterCase(array $case, string $openSansPath, string $rasterRefDir):
         $str = (string) $avatar;
         $prefix = 'data:image/png;base64,';
         $decoded = base64_decode(substr($b64, strlen($prefix)), true);
-        $meta = inspectImageBytes($decoded);
+        $meta = inspectImageBytes($decoded, 1);
 
         return ok([
             'starts_with_png_prefix' => str_starts_with($b64, $prefix),
@@ -662,7 +676,7 @@ function runRasterCase(array $case, string $openSansPath, string $rasterRefDir):
                 $path = $tmp . '/out.' . $fmt['ext'];
                 $avatar->save($path, $fmt['quality']);
                 $bytes = (string) file_get_contents($path);
-                $out[$fmt['ext']] = inspectImageBytes($bytes);
+                $out[$fmt['ext']] = inspectImageBytes($bytes, 1);
             }
 
             return ok($out);
@@ -1042,7 +1056,7 @@ function runHdCase(array $case, string $openSansPath): array
             } catch (Throwable $e) {
                 return err($e, [
                     'file_written_before_error' => is_file($target),
-                    'written_image' => is_file($target) ? inspectImageBytes((string) file_get_contents($target)) : null,
+                    'written_image' => is_file($target) ? inspectImageBytes((string) file_get_contents($target), 1) : null,
                 ]);
             }
         }

@@ -45,19 +45,13 @@
                     "width": 100,
                     "height": 100,
                     "samples": {
-                        "top_left": [
+                        "corner": [
                             255,
                             255,
                             255,
                             0
                         ],
-                        "top_center": [
-                            255,
-                            255,
-                            255,
-                            0
-                        ],
-                        "mid_left": [
+                        "corner_opposite": [
                             255,
                             255,
                             255,
@@ -69,11 +63,23 @@
                             243,
                             255
                         ],
-                        "interior_sample": [
+                        "border": [
+                            17,
+                            17,
+                            17,
+                            255
+                        ],
+                        "fill": [
                             33,
                             150,
                             243,
                             255
+                        ],
+                        "fill_left": [
+                            255,
+                            255,
+                            255,
+                            0
                         ]
                     },
                     "has_glyph_ink": true,
@@ -117,19 +123,13 @@
                     "width": 100,
                     "height": 100,
                     "samples": {
-                        "top_left": [
+                        "corner": [
                             0,
                             0,
                             0,
                             255
                         ],
-                        "top_center": [
-                            0,
-                            0,
-                            0,
-                            255
-                        ],
-                        "mid_left": [
+                        "corner_opposite": [
                             0,
                             0,
                             0,
@@ -141,7 +141,19 @@
                             80,
                             255
                         ],
-                        "interior_sample": [
+                        "border": [
+                            0,
+                            0,
+                            0,
+                            255
+                        ],
+                        "fill": [
+                            76,
+                            175,
+                            80,
+                            255
+                        ],
+                        "fill_left": [
                             76,
                             175,
                             80,
@@ -188,19 +200,13 @@
                     "width": 120,
                     "height": 80,
                     "samples": {
-                        "top_left": [
+                        "corner": [
                             255,
                             255,
                             255,
                             0
                         ],
-                        "top_center": [
-                            244,
-                            67,
-                            54,
-                            255
-                        ],
-                        "mid_left": [
+                        "corner_opposite": [
                             255,
                             255,
                             255,
@@ -212,7 +218,19 @@
                             54,
                             255
                         ],
-                        "interior_sample": [
+                        "border": [
+                            244,
+                            67,
+                            54,
+                            255
+                        ],
+                        "fill": [
+                            244,
+                            67,
+                            54,
+                            255
+                        ],
+                        "fill_left": [
                             244,
                             67,
                             54,
@@ -260,19 +278,13 @@
                     "width": 64,
                     "height": 64,
                     "samples": {
-                        "top_left": [
+                        "corner": [
                             156,
                             39,
                             176,
                             255
                         ],
-                        "top_center": [
-                            156,
-                            39,
-                            176,
-                            255
-                        ],
-                        "mid_left": [
+                        "corner_opposite": [
                             156,
                             39,
                             176,
@@ -284,7 +296,13 @@
                             176,
                             255
                         ],
-                        "interior_sample": [
+                        "fill": [
+                            156,
+                            39,
+                            176,
+                            255
+                        ],
+                        "fill_left": [
                             156,
                             39,
                             176,
@@ -326,19 +344,13 @@
                     "width": 64,
                     "height": 64,
                     "samples": {
-                        "top_left": [
+                        "corner": [
                             63,
                             81,
                             181,
                             255
                         ],
-                        "top_center": [
-                            63,
-                            81,
-                            181,
-                            255
-                        ],
-                        "mid_left": [
+                        "corner_opposite": [
                             63,
                             81,
                             181,
@@ -350,7 +362,13 @@
                             181,
                             255
                         ],
-                        "interior_sample": [
+                        "fill": [
+                            63,
+                            81,
+                            181,
+                            255
+                        ],
+                        "fill_left": [
                             63,
                             81,
                             181,
@@ -418,23 +436,17 @@
                     "width": 64,
                     "height": 64,
                     "samples": {
-                        "top_left": [
+                        "corner": [
                             255,
                             255,
                             255,
                             0
                         ],
-                        "top_center": [
-                            63,
-                            81,
-                            181,
-                            255
-                        ],
-                        "mid_left": [
-                            63,
-                            81,
-                            181,
-                            255
+                        "corner_opposite": [
+                            255,
+                            255,
+                            255,
+                            0
                         ],
                         "center": [
                             162,
@@ -442,11 +454,17 @@
                             219,
                             255
                         ],
-                        "interior_sample": [
+                        "fill": [
                             63,
                             81,
                             181,
                             255
+                        ],
+                        "fill_left": [
+                            255,
+                            255,
+                            255,
+                            0
                         ]
                     },
                     "has_glyph_ink": true,
@@ -483,19 +501,13 @@
                         "width": 32,
                         "height": 32,
                         "samples": {
-                            "top_left": [
+                            "corner": [
                                 255,
                                 255,
                                 255,
                                 0
                             ],
-                            "top_center": [
-                                255,
-                                255,
-                                255,
-                                255
-                            ],
-                            "mid_left": [
+                            "corner_opposite": [
                                 255,
                                 255,
                                 255,
@@ -507,18 +519,30 @@
                                 243,
                                 255
                             ],
-                            "interior_sample": [
-                                33,
-                                150,
-                                243,
+                            "border": [
+                                255,
+                                255,
+                                255,
+                                255
+                            ],
+                            "fill": [
+                                255,
+                                255,
+                                255,
+                                255
+                            ],
+                            "fill_left": [
+                                255,
+                                255,
+                                255,
                                 255
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 191,
+                        "glyph_ink_pixels": 509,
                         "glyph_bounds": {
-                            "min_x": 3,
-                            "min_y": 3,
+                            "min_x": 4,
+                            "min_y": 4,
                             "max_x": 28,
                             "max_y": 28
                         }
@@ -559,19 +583,13 @@
                         "width": 64,
                         "height": 64,
                         "samples": {
-                            "top_left": [
+                            "corner": [
                                 255,
                                 255,
                                 255,
                                 0
                             ],
-                            "top_center": [
-                                255,
-                                255,
-                                255,
-                                0
-                            ],
-                            "mid_left": [
+                            "corner_opposite": [
                                 255,
                                 255,
                                 255,
@@ -583,15 +601,27 @@
                                 183,
                                 255
                             ],
-                            "interior_sample": [
+                            "border": [
                                 255,
                                 255,
                                 255,
+                                0
+                            ],
+                            "fill": [
+                                76,
+                                175,
+                                80,
                                 255
+                            ],
+                            "fill_left": [
+                                255,
+                                255,
+                                255,
+                                0
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 1415,
+                        "glyph_ink_pixels": 1191,
                         "glyph_bounds": {
                             "min_x": 7,
                             "min_y": 7,
@@ -604,22 +634,16 @@
                         "width": 64,
                         "height": 64,
                         "samples": {
-                            "top_left": [
+                            "corner": [
                                 247,
                                 255,
                                 255,
                                 255
                             ],
-                            "top_center": [
+                            "corner_opposite": [
                                 255,
-                                255,
+                                249,
                                 248,
-                                255
-                            ],
-                            "mid_left": [
-                                240,
-                                255,
-                                243,
                                 255
                             ],
                             "center": [
@@ -628,15 +652,27 @@
                                 187,
                                 255
                             ],
-                            "interior_sample": [
+                            "border": [
                                 255,
-                                253,
+                                255,
+                                248,
+                                255
+                            ],
+                            "fill": [
+                                80,
+                                165,
+                                84,
+                                255
+                            ],
+                            "fill_left": [
+                                255,
+                                249,
                                 255,
                                 255
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 1488,
+                        "glyph_ink_pixels": 1326,
                         "glyph_bounds": {
                             "min_x": 7,
                             "min_y": 7,
@@ -649,22 +685,16 @@
                         "width": 64,
                         "height": 64,
                         "samples": {
-                            "top_left": [
+                            "corner": [
                                 255,
                                 255,
                                 254,
                                 0
                             ],
-                            "top_center": [
-                                160,
-                                156,
-                                153,
-                                0
-                            ],
-                            "mid_left": [
-                                153,
-                                150,
-                                144,
+                            "corner_opposite": [
+                                255,
+                                255,
+                                253,
                                 0
                             ],
                             "center": [
@@ -673,15 +703,27 @@
                                 185,
                                 255
                             ],
-                            "interior_sample": [
-                                255,
-                                253,
-                                254,
+                            "border": [
+                                160,
+                                156,
+                                153,
+                                0
+                            ],
+                            "fill": [
+                                76,
+                                171,
+                                92,
                                 255
+                            ],
+                            "fill_left": [
+                                172,
+                                173,
+                                170,
+                                0
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 1444,
+                        "glyph_ink_pixels": 1218,
                         "glyph_bounds": {
                             "min_x": 7,
                             "min_y": 7,

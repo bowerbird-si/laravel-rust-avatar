@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-avatar-conformance",
+    "description": "The PHP oracle for laravel-rust-avatar's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "laravolt/avatar": "8.0.2"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

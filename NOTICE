@@ -1,0 +1,10 @@
+laravel-rust-avatar
+Copyright (c) 2026 Bowerbird SI. MIT License (see LICENSE).
+
+This software reproduces the behaviour of, and may include code ported from, the following project.
+Its licence notice follows.
+
+--------------------------------------------------------------------------------
+laravolt/avatar 8.0.2
+https://github.com/laravolt/avatar
+MIT License. Copy the upstream LICENSE text here, unchanged.

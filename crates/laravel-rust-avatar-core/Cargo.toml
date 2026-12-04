@@ -1,0 +1,35 @@
+[package]
+name = "laravel-rust-avatar-core"
+description = "Framework-free core for the Rust port of laravolt/avatar: initials, themes, SVG, raster PNG/JPEG/WebP, base64, and Gravatar URLs. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-avatar-core"
+readme = "README.md"
+keywords = ["laravel", "avatar", "laravolt", "svg", "gravatar"]
+categories = ["multimedia::images", "web-programming"]
+include = ["src/**", "assets/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[features]
+default = ["bundled-fonts"]
+## Embeds Open Sans Bold (Apache-2.0) as the default raster rendering font (~219 KiB).
+bundled-fonts = []
+
+[dependencies]
+ab_glyph.workspace = true
+base64.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

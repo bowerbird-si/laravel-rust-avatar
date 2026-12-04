@@ -12,6 +12,7 @@ use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Container\Container;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Facade as IlluminateFacade;
 use Illuminate\Support\Facades\Storage;
@@ -108,6 +109,39 @@ function err(Throwable $e, ?array $sideEffects = null): array
     }
 
     return $out;
+}
+/**
+ * A deterministic sample of strings for the ASCII transliteration sweep: Latin-1 Supplement and
+ * Latin Extended-A, strided samples of every other plane, every multi-character key of the
+ * `voku/portable-ascii` table (alone and between letters), and a few control and whitespace oddities.
+ *
+ * @return list<string>
+ */
+function unicode_sample(): array
+{
+    $out = [];
+    for ($cp = 0xA0; $cp <= 0x17F; $out[] = mb_chr($cp, 'UTF-8'), $cp++);
+    foreach ([[0x180, 0x2FFF, 11], [0x3000, 0xFFFF, 29], [0x10000, 0x10FFFF, 997]] as [$from, $to, $step]) {
+        for ($cp = $from; $cp <= $to; $cp += $step) {
+            if ($cp >= 0xD800 && $cp <= 0xDFFF) {
+                continue;
+            }
+            $out[] = mb_chr($cp, 'UTF-8');
+        }
+    }
+    $map = (new ReflectionMethod(\voku\helper\ASCII::class, 'getAsciiAllReplacementMap'))
+        ->invoke(null, false, false);
+    foreach (array_keys($map) as $key) {
+        if (mb_strlen($key, 'UTF-8') > 1) {
+            $out[] = $key;
+            $out[] = 'a' . $key . 'b';
+        }
+    }
+
+    return array_values(array_unique(array_merge($out, [
+        "\t", "\n", "\r\n", "\x0B", "\x00", "\x7F", "\x10", "\x13", "\x1B", "e\u{0301}", "\u{0301}",
+        "a\u{00A0}b", "a\u{200B}b", "a\u{200D}b", "a\u{3000}b", "a\u{FEFF}b", "\u{FFFD}", "ß", "ẞ",
+    ])));
 }
 
 function makeTempDir(string $prefix): string
@@ -230,8 +264,10 @@ function inspectImageBytes(string $bytes, int $borderSize = 0): array
         unset($samples['border']);
     }
 
-    // Glyph ink: opaque pixels in the middle band whose colour is far from the fill colour
+    // Glyph ink: opaque pixels in the middle band whose colour is far from the fill colour and,
+    // when the avatar has a border, from the border colour too (so a ring is never counted as ink).
     $bg = $samples['fill'];
+    $border = $samples['border'] ?? null;
     $minX = $w;
     $minY = $h;
     $maxX = -1;
@@ -241,20 +277,18 @@ function inspectImageBytes(string $bytes, int $borderSize = 0): array
     $x1 = (int) ceil($w * 0.88);
     $y0 = (int) floor($h * 0.12);
     $y1 = (int) ceil($h * 0.88);
+    $far = static fn (array $a, array $b): bool => abs($a[0] - $b[0]) + abs($a[1] - $b[1]) + abs($a[2] - $b[2]) > 60;
     for ($y = $y0; $y < $y1; $y++) {
         for ($x = $x0; $x < $x1; $x++) {
             $p = $pixelAt($gd, $x, $y);
-            if ($p[3] < 128) {
+            if ($p[3] < 128 || !$far($p, $bg) || ($border !== null && !$far($p, $border))) {
                 continue;
             }
-            $dist = abs($p[0] - $bg[0]) + abs($p[1] - $bg[1]) + abs($p[2] - $bg[2]);
-            if ($dist > 60) {
-                $inkPixels++;
-                $minX = min($minX, $x);
-                $minY = min($minY, $y);
-                $maxX = max($maxX, $x);
-                $maxY = max($maxY, $y);
-            }
+            $inkPixels++;
+            $minX = min($minX, $x);
+            $minY = min($minY, $y);
+            $maxX = max($maxX, $x);
+            $maxY = max($maxY, $y);
         }
     }
 
@@ -421,6 +455,23 @@ function runConfigCase(array $case, string $vendorAvatar): array
 function runInitialsCase(array $case): array
 {
     $in = $case['input'];
+    if (($in['op'] ?? null) === 'email_sweep') {
+        $gen = new DefaultGenerator();
+        $out = [];
+        foreach ($in['inputs'] as $s) {
+            $out[$s] = $gen->make($s, 2, false, false, false);
+        }
+
+        return ok($out);
+    }
+    if (($in['op'] ?? null) === 'ascii_sweep') {
+        $out = [];
+        foreach (unicode_sample() as $s) {
+            $out[$s] = Str::ascii($s);
+        }
+
+        return ok($out);
+    }
     if (($in['op'] ?? null) === 'custom_generator') {
         $captured = null;
         $gen = new class($captured) implements GeneratorInterface {
@@ -539,14 +590,12 @@ function runSvgCase(array $case, string $vendorAvatar, string $openSansPath): ar
         if ($op['op'] === 'svg_float_sweep') {
             $results = [];
             foreach ($op['values'] as $val) {
-                $v = is_float($val) || is_int($val) ? (float) $val : (float) $val;
-                // Handle explicit -0.0 preservation from JSON string if needed
-                $avatar->setFontSize($v);
-                $results[(string) $val] = $avatar->toSvg();
+                $avatar->setFontSize((float) $val);
+                $results[] = ['font_size' => $val, 'svg' => $avatar->toSvg()];
             }
-            // Also explicitly test IEEE-754 negative zero (-0.0)
+            // IEEE-754 negative zero, which JSON cannot carry unambiguously
             $avatar->setFontSize(-0.0);
-            $results['-0.0'] = $avatar->toSvg();
+            $results[] = ['font_size' => '-0.0', 'svg' => $avatar->toSvg()];
 
             return ok($results);
         }

@@ -370,9 +370,9 @@
                                 0
                             ],
                             "center": [
-                                255,
-                                255,
-                                255,
+                                222,
+                                222,
+                                222,
                                 255
                             ],
                             "border": [
@@ -395,12 +395,12 @@
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 131,
+                        "glyph_ink_pixels": 4,
                         "glyph_bounds": {
-                            "min_x": 3,
-                            "min_y": 3,
-                            "max_x": 28,
-                            "max_y": 28
+                            "min_x": 19,
+                            "min_y": 13,
+                            "max_x": 22,
+                            "max_y": 18
                         }
                     }
                 }

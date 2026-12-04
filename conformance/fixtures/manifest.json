@@ -29,19 +29,19 @@
             "bundled_in_ports": false
         }
     },
-    "case_count": 144,
+    "case_count": 146,
     "files": {
         "config.json": "e013f72272fb8f9f700185932a1fcdba40459f3d169829147b98dc09a02e31f4",
         "gravatar.json": "9859cf71d6944d92e930644e345dea52522fde67676e4580b3ecf048d2141ed9",
-        "hd.json": "d1d615a10d928b324e19ff8d75320d8d47b53ae461278f96931569bd7389fcb5",
-        "initials.json": "89ab842ab4ebe076e4c5cf441ec7095a8c1c7ff0c25e46a12680ae8fb39696aa",
-        "raster.json": "10c09c61f25b716ca620f0184839b811938a1d09e6ce5bca28ee4f11657f1c93",
-        "raster_ref/circle_100.png": "b06b7cccee23acd368e06b05ef6fab596de5efca6c2392b3b0e980e9dfc514f8",
-        "raster_ref/circle_120x80.png": "6df217e858af9d445117bc6576c44bfe1467f1589f01dd20fb65eaa7a809d9ba",
+        "hd.json": "aa43755d9aaaf6d3ce7860b869723e2c674d104f422f6dffa60e278de226e064",
+        "initials.json": "786b4658b53e594eedee320f0fe99bf2810e80c0b327c7813dca2441e11f17db",
+        "raster.json": "faa1f71a4b1a734e9b8e371ba2dab9f89e782210cfc43e93ae9aaefb0527ba37",
+        "raster_ref/circle_100.png": "887e7d97b20cd540a8506cd3e810b316d01d73cc304273cc48c86506a69d8ca5",
+        "raster_ref/circle_120x80.png": "e71d7e4ac6e845e92392ea8782f7ceb3600ed39d05eb1bc7821d46a708204e22",
         "raster_ref/empty_64.png": "3663a0c9d9de879aa101e523f0e883cc59a70eb938176d42c5ff27feef17de4c",
-        "raster_ref/square_100.png": "3c541c45092c1170def84d036aaaecb5bf38dd8a5e86bf939874dd8730b37d16",
+        "raster_ref/square_100.png": "cb4c7bfc1875f1dc186ec750da952f4a1693ce8e80d9ce80ccd198f27e4ba480",
         "raster_ref/zero_64.png": "773561315d55caa7147cf9825aebcbbe55614a3b1896a65e3d63be96f5c74c31",
         "selection.json": "0aa1848803c528a8b28e5b516ec22d66209e9a5d5e2832a78f84de3ba5f91eec",
-        "svg.json": "bed000d0c4c80aea7f854a2be2e97bb5ebe726b1821ba91d44af9fb432df32ad"
+        "svg.json": "037a631739a5505136cf675848fb9f8c8484c662e4653b350a595d9d397daea4"
     }
 }

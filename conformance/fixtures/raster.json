@@ -83,12 +83,12 @@
                         ]
                     },
                     "has_glyph_ink": true,
-                    "glyph_ink_pixels": 1530,
+                    "glyph_ink_pixels": 1312,
                     "glyph_bounds": {
-                        "min_x": 12,
-                        "min_y": 12,
-                        "max_x": 87,
-                        "max_y": 87
+                        "min_x": 17,
+                        "min_y": 32,
+                        "max_x": 80,
+                        "max_y": 66
                     },
                     "initials": "AB",
                     "ref_png": "raster_ref/circle_100.png"
@@ -163,10 +163,10 @@
                     "has_glyph_ink": true,
                     "glyph_ink_pixels": 1316,
                     "glyph_bounds": {
-                        "min_x": 18,
-                        "min_y": 33,
-                        "max_x": 82,
-                        "max_y": 67
+                        "min_x": 17,
+                        "min_y": 32,
+                        "max_x": 80,
+                        "max_y": 66
                     },
                     "initials": "AB",
                     "ref_png": "raster_ref/square_100.png"
@@ -240,9 +240,9 @@
                     "has_glyph_ink": true,
                     "glyph_ink_pixels": 565,
                     "glyph_bounds": {
-                        "min_x": 39,
+                        "min_x": 38,
                         "min_y": 29,
-                        "max_x": 80,
+                        "max_x": 79,
                         "max_y": 51
                     },
                     "initials": "AB",
@@ -539,9 +539,9 @@
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 484,
+                        "glyph_ink_pixels": 509,
                         "glyph_bounds": {
-                            "min_x": 5,
+                            "min_x": 4,
                             "min_y": 4,
                             "max_x": 28,
                             "max_y": 28
@@ -596,9 +596,9 @@
                                 0
                             ],
                             "center": [
-                                76,
-                                175,
-                                80,
+                                181,
+                                222,
+                                183,
                                 255
                             ],
                             "border": [
@@ -621,12 +621,12 @@
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 1162,
+                        "glyph_ink_pixels": 171,
                         "glyph_bounds": {
                             "min_x": 7,
-                            "min_y": 7,
+                            "min_y": 14,
                             "max_x": 56,
-                            "max_y": 56
+                            "max_y": 48
                         }
                     },
                     "jpg": {
@@ -635,44 +635,44 @@
                         "height": 64,
                         "samples": {
                             "corner": [
+                                247,
                                 255,
-                                251,
                                 255,
                                 255
                             ],
                             "corner_opposite": [
-                                254,
                                 255,
-                                255,
+                                249,
+                                248,
                                 255
                             ],
                             "center": [
-                                78,
-                                173,
-                                91,
+                                174,
+                                224,
+                                187,
                                 255
                             ],
                             "border": [
-                                252,
+                                255,
                                 255,
                                 248,
                                 255
                             ],
                             "fill": [
-                                82,
-                                162,
-                                91,
+                                80,
+                                165,
+                                84,
                                 255
                             ],
                             "fill_left": [
-                                252,
                                 255,
-                                250,
+                                249,
+                                255,
                                 255
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 1308,
+                        "glyph_ink_pixels": 285,
                         "glyph_bounds": {
                             "min_x": 7,
                             "min_y": 7,
@@ -688,42 +688,42 @@
                             "corner": [
                                 255,
                                 255,
-                                255,
+                                254,
                                 0
                             ],
                             "corner_opposite": [
-                                254,
-                                253,
                                 255,
+                                255,
+                                253,
                                 0
                             ],
                             "center": [
-                                76,
-                                175,
-                                83,
+                                178,
+                                223,
+                                185,
                                 255
                             ],
                             "border": [
-                                162,
-                                151,
-                                164,
+                                160,
+                                156,
+                                153,
                                 0
                             ],
                             "fill": [
-                                72,
-                                175,
-                                88,
+                                76,
+                                171,
+                                92,
                                 255
                             ],
                             "fill_left": [
-                                171,
                                 172,
-                                176,
+                                173,
+                                170,
                                 0
                             ]
                         },
                         "has_glyph_ink": true,
-                        "glyph_ink_pixels": 1220,
+                        "glyph_ink_pixels": 1206,
                         "glyph_bounds": {
                             "min_x": 7,
                             "min_y": 7,

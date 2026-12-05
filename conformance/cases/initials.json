@@ -255,6 +255,52 @@
       "id": "initials-custom-generator-args",
       "abilities": ["avatar.generator.interface"],
       "input": { "op": "custom_generator", "name": "Bayu Hendra", "length": 3, "uppercase": true, "ascii": true, "rtl": true }
+    },
+    {
+      "id": "initials-email-sweep",
+      "abilities": ["avatar.initials.email"],
+      "input": {
+        "op": "email_sweep",
+        "inputs": [
+          "adi.budi@laravolt.com", "citra@laravolt.com", "DANI@laravolt.com", "a.b.c@example.com", "jane+tag@example.com",
+          "\"jane.doe\"@example.com", "\"foo@bar\"@example.com", "a.b@c.d", "\"a.b\"@c.d", "\"@\"@b.com", "\"a\"@b.c",
+          "not-an-email@", "@example.com", "a@b", "a@b.c", "a@a.b", "x@y.z", "x@y.a", "x@y.ab", "x@y.1a", "x@y.a1",
+          "x@y.11", "x@y.111", "x@y.a-b", "x@y.a--b--c", "x@y.a-", "x@y.-a", "x@y.a--", "x@1y.2a", "x@xn--p1ai", "x@xn--p1ai.com",
+          "a@b-.com", "a@-b.com", "a@b--.com", "a@b1.c-1", "a@xn--a.com", "a@xn---.com", "x@11---1.a-b1.aa.1b1a1.a1a-b",
+          "a..b@example.com", ".a@example.com", "a.@example.com", "a@-example.com", "a@example-.com", "a@exa_mple.com",
+          "a@exam ple.com", "a b@example.com", "a@example..com", "a@.example.com", "a@example.com.", "a@example.com ",
+          " a@example.com", "a @example.com", "a@ example.com", "a@@example.com", "a@b.com@", "a@b.c@d.e",
+          "a@ex(ample.com", "a@ex)ample.com", "a@ex?ample.com", "a@ex:ample.com", "a!#$%&'*+-/=?^_`{|}~@example.com",
+          "a@1c.com", "a@b1c.com", "a@b.c1", "a@b.1c", "a@b.12ab", "a@b.ab12", "a@1.bc", "a@a.1b", "a@b.c1.2", "a@b.123",
+          "(comment)a@b.com", "a@b.com(comment)", "<a@b.c>", "üser@example.com", "user@exämple.com", "é@b.com", "a@é.com",
+          "a@1.2.3.4", "a@127.0.0.1", "a@255.255.255.255", "a@256.0.0.1", "a@localhost",
+          "a@[1.2.3.4]", "a@[1.2.3.04]", "a@[01.2.3.4]", "a@[1.2.3.4.5]", "a@[255.255.255.255]", "a@[256.0.0.1]",
+          "a@[1.2.3.]", "a@[1.2.3.4].com", "a@[1.2.3.4", "a]@[1.2.3.4]", "a@[abc]", "a@[]", "a@[1.2.3.4]]",
+          "a@[IPv6:1:2:3:4:5:6:7]", "a@[IPv6:1:2:3:4:5:6:7:8]", "a@[IPv6:1:2:3:4:5:6:7:8:9]", "a@[IPv6:11:22:33:44:55:66:77:8]",
+          "a@[IPv6::]", "a@[IPv6:::]", "a@[IPv6:1::]", "a@[IPv6::1]", "a@[IPv6:1:1:1:1:1:1::]", "a@[IPv6::1:1:1:1:1:1]",
+          "a@[IPv6:1:1:1::1:1:1]", "a@[IPv6:1:1:1:1::1:1]", "a@[IPv6:1:1:1:1:1::1]", "a@[IPv6:1:1:1:1:1:1::1]",
+          "a@[IPv6:12345]", "a@[IPv6:z]", "a@[IPv6:1.2.3.4]", "a@[IPv6:1:2:3:4:5:1.2.3.4]", "a@[IPv6:1:2:3:4:5:6:1.2.3.4]",
+          "a@[IPv6:::1.2.3.4]", "a@[IPv6::1.2.3.4]", "a@[IPv6:1::1.2.3.4]", "a@[IPv6:1::11:1.2.3.4]", "a@[IPv6:1:2:3::4:1.2.3.4]",
+          "a@[IPv6:1:2:3:4::5:1.2.3.4]", "a@[IPv6:1:2:3:4:5::1.2.3.4]", "a@[IPv6:11::22:33:44:204.116.112.94]",
+          "a@[IPv6:11::22:33:44:55:204.116.112.94]", "a@[IPv6:::204.116.112.94]", "a@[IPv6:1:::1.2.3.4]",
+          "a@[IPv6:1:2:3:4:5:6:1.2.3.04]", "a@[IPv6:1:2:3:4:5:6:256.2.3.4]", "a@[ipv6:1::]", "a@[IPV6:1:2:3:4:5:6:7:8]",
+          "a@[IPv4:1.2.3.4]", "\"a\\\"b\"@c.com", "\"a\\\\\\\\\"@c.com", "\"a\tb\"@c.com", "\"a\nb\"@c.com", "\"a\u0001\"@b.com",
+          "\"a\u0000\"@b.com", "\"a\u007f\"@b.c", "\"\"@c.com", "\"\"@b.c", "\"a\".\"b\"@c.com", "a.\"b\"@c.com",
+          "\"a\"b\"@c.com", "\"a\\a\"@b.com", "\"a\\\\\"@b.com", "\"a.b@c.com", "a\"@\"@b.com",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+          "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com",
+          "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com",
+          "a@xn--bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    },
+    {
+      "id": "initials-ascii-sweep",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "op": "ascii_sweep", "preset": "unicode-sample" }
     }
   ]
 }

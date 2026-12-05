@@ -47,7 +47,8 @@ pub(crate) fn render_svg(p: &SvgParams<'_>) -> String {
             svg.push_str(r#"" stroke=""#);
             escape_svg_into(p.border_color, &mut svg);
             let _ = write!(svg, r#"" stroke-width="{}""#, p.border_size);
-            let _ = write!(svg, r#" rx="{}""#, p.border_radius);
+            // Opens `rx="`; the next piece starts with its closing quote.
+            let _ = write!(svg, r#" rx="{}"#, p.border_radius);
             svg.push_str(r#"" fill=""#);
             escape_svg_into(p.background, &mut svg);
             svg.push_str(r#"" />"#);

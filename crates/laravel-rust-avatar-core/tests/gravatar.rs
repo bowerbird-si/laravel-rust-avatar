@@ -1,0 +1,111 @@
+//! `avatar.gravatar.*`: PHP `Avatar::toGravatar()`.
+
+mod common;
+
+use common::*;
+use laravel_rust_avatar_core::{AvatarConfig, AvatarFactory};
+use serde_json::Value;
+
+fn avatar_for(input: &Value) -> laravel_rust_avatar_core::Avatar {
+    let avatar = AvatarFactory::new(AvatarConfig::standalone_defaults())
+        .expect("config")
+        .create(input["name"].as_str().expect("name"))
+        .set_dimension(
+            u32::try_from(input["width"].as_i64().expect("width")).expect("width"),
+            None,
+        );
+    avatar
+}
+
+fn php_url(expected: &Value) -> &str {
+    ok_value(expected).as_str().expect("URL")
+}
+
+fn assert_url(id: &str) {
+    let case = case("gravatar", id);
+    let input = &case["input"];
+    let avatar = avatar_for(input);
+    let actual = match input["params"].as_object() {
+        None => avatar.to_gravatar(),
+        Some(params) => avatar.to_gravatar_with(
+            params
+                .iter()
+                .map(|(k, v)| (k.as_str(), v.as_str().expect("param value"))),
+        ),
+    };
+    assert_eq!(actual, php_url(&case["expected"]), "{id}");
+}
+
+#[test]
+fn url_matches_php() {
+    for id in [
+        "gravatar-default-width-88",
+        "gravatar-default-width-100",
+        "gravatar-width-zero-omits-s",
+        "gravatar-trim-and-ascii-lowercase",
+        "gravatar-non-ascii-not-lowercased",
+    ] {
+        assert_url(id);
+    }
+}
+
+#[test]
+fn params_match_php() {
+    for id in [
+        "gravatar-param-default",
+        "gravatar-param-default-and-rating",
+        "gravatar-param-override-size",
+        "gravatar-param-sorted-keys",
+    ] {
+        assert_url(id);
+    }
+}
+
+#[test]
+fn reserved_characters_are_percent_encoded() {
+    // PHP concatenates keys and values unencoded, so a value with `&` or `=` can add or replace
+    // query parameters; the port percent-encodes them.
+    let case = case("gravatar", "gravatar-param-reserved-url-raw");
+    let input = &case["input"];
+    let php = php_url(&case["expected"]);
+    assert!(
+        php.ends_with("?d=https://example.com/fallback.png?a=1&b=2&s=100"),
+        "{php}"
+    );
+    let actual = avatar_for(input).to_gravatar_with([("d", "https://example.com/fallback.png?a=1&b=2")]);
+    assert_eq!(
+        actual,
+        "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?d=https%3A%2F%2Fexample.com%2Ffallback.png%3Fa%3D1%26b%3D2&s=100"
+    );
+    assert_eq!(
+        actual.matches("&s=100").count(),
+        1,
+        "the injected `&b=2` cannot add a parameter"
+    );
+}
+
+#[test]
+fn negative_width_is_not_representable() {
+    // PHP passes a negative `s` through; the port's width is unsigned.
+    let case = case("gravatar", "gravatar-negative-width");
+    assert!(php_url(&case["expected"]).ends_with("?s=-10"));
+}
+
+#[test]
+fn hash_covers_only_the_trimmed_ascii_lowercased_name() {
+    let avatars = AvatarFactory::new(AvatarConfig::standalone_defaults()).expect("config");
+    let reference = avatars.create("uyab.exe@gmail.com").to_gravatar();
+    assert_eq!(
+        reference,
+        "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=100"
+    );
+    assert_eq!(
+        avatars.create("UYAB.EXE@GMAIL.COM").to_gravatar(),
+        "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?s=100"
+    );
+    assert_ne!(
+        avatars.create("É@example.com").to_gravatar(),
+        avatars.create("é@example.com").to_gravatar(),
+        "PHP's strtolower leaves non-ASCII letters alone"
+    );
+}

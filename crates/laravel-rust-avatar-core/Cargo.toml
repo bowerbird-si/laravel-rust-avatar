@@ -18,6 +18,9 @@ authors.workspace = true
 default = ["bundled-fonts"]
 ## Embeds Open Sans Bold (Apache-2.0) as the default raster rendering font (~219 KiB).
 bundled-fonts = []
+## Keeps the order of JSON objects when a config is deserialized, so a PHP config exported as JSON
+## with associative color lists (`['z' => '#111', 'a' => '#222']`) keeps PHP's insertion order.
+preserve-config-order = ["serde_json/preserve_order"]
 
 [dependencies]
 ab_glyph.workspace = true
@@ -30,6 +33,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
+image.workspace = true
 
 [lints]
 workspace = true

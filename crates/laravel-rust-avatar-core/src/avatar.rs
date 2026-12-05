@@ -372,6 +372,24 @@ impl Avatar {
         self.responsive
     }
 
+    /// Returns `true` when initials are transliterated to ASCII.
+    #[must_use]
+    pub const fn is_ascii(&self) -> bool {
+        self.ascii
+    }
+
+    /// Returns `true` when initials are uppercased.
+    #[must_use]
+    pub const fn is_uppercase(&self) -> bool {
+        self.uppercase
+    }
+
+    /// Returns `true` when initials are reversed for RTL display.
+    #[must_use]
+    pub const fn is_rtl(&self) -> bool {
+        self.rtl
+    }
+
     /// Returns the active raster rendering [`Font`], if any.
     #[must_use]
     pub const fn font(&self) -> Option<&Font> {

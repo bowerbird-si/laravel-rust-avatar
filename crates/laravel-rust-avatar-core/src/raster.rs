@@ -5,7 +5,7 @@ use std::io::Cursor;
 use std::path::Path;
 use std::str::FromStr;
 
-use ab_glyph::{Font as AbFont, PxScale, ScaleFont, point};
+use ab_glyph::{Font as AbFont, FontArc, PxScale, ScaleFont, point};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use image::codecs::jpeg::JpegEncoder;
@@ -281,17 +281,34 @@ pub(crate) struct RasterParams<'a> {
 
 /// Intervention's GD driver draws at `round(size * 0.76)` points and GD renders points at 96 dpi,
 /// so PHP's `fontSize` maps to an em of `size * 0.76 * 96 / 72` pixels.
-fn gd_scale(font_size: f32) -> PxScale {
-    PxScale::from(font_size * 0.76 * (96.0 / 72.0))
+///
+/// `ab_glyph` scales a `PxScale` by the font's height (ascent minus descent) rather than by its
+/// em square, so the em is converted with the font's own ratio of the two.
+fn gd_scale(font: &FontArc, font_size: f32) -> PxScale {
+    let em_px = font_size * 0.76 * (96.0 / 72.0);
+    let height = font.height_unscaled();
+    let em = font.units_per_em().unwrap_or(height);
+    if height <= 0.0 || em <= 0.0 {
+        return PxScale::from(em_px);
+    }
+    PxScale::from(em_px * height / em)
 }
 
 pub(crate) fn render_avatar(p: &RasterParams<'_>) -> Result<RenderedImage, Error> {
     let mut canvas = RgbaImage::from_pixel(p.width, p.height, Rgba([0, 0, 0, 0]));
 
-    match p.shape {
-        Shape::Circle => draw_circle(&mut canvas, p.background, p.border_color, p.border_size),
-        Shape::Square => draw_square(&mut canvas, p.background, p.border_color, p.border_size),
-    }
+    // A circle clips the initials to its outline; PHP draws them over the transparent canvas,
+    // where an oversized font leaves glyph parts outside the circle.
+    let clip_circle = match p.shape {
+        Shape::Circle => {
+            draw_circle(&mut canvas, p.background, p.border_color, p.border_size);
+            Some((p.width as f32 / 2.0, p.height as f32 / 2.0, p.width as f32 / 2.0))
+        }
+        Shape::Square => {
+            draw_square(&mut canvas, p.background, p.border_color, p.border_size);
+            None
+        }
+    };
 
     if !p.initials.is_empty() && p.font_size > 0.0 {
         draw_centered_text(
@@ -300,6 +317,7 @@ pub(crate) fn render_avatar(p: &RasterParams<'_>) -> Result<RenderedImage, Error
             p.font_size as f32,
             p.foreground.to_rgba(),
             p.initials,
+            clip_circle,
         );
     }
 
@@ -319,7 +337,7 @@ pub(crate) fn apply_watermark(
         .unwrap_or_else(|| (f64::from(image.width) * 0.08).floor());
     let (x, y) = calculate_watermark_position(options.position, image.width, image.height, font_size as u32);
     let mut rgba = options.color.to_rgba();
-    rgba[3] = (f32::from(rgba[3]) * (1.0 - options.opacity.clamp(0.0, 1.0))).round() as u8;
+    rgba[3] = (f32::from(rgba[3]) * options.opacity.clamp(0.0, 1.0)).round() as u8;
 
     let mut canvas = RgbaImage::from_raw(image.width, image.height, std::mem::take(&mut image.rgba))
         .ok_or_else(|| Error::Encode("invalid RGBA buffer".to_owned()))?;
@@ -430,9 +448,19 @@ fn draw_square(canvas: &mut RgbaImage, bg: &Color, border: &Color, border_size: 
     }
 }
 
-fn draw_centered_text(canvas: &mut RgbaImage, font: &Font, font_size: f32, color: [u8; 4], text: &str) {
+/// Draws `text` with its ink centered on the canvas. `clip_circle` is `(cx, cy, radius)`:
+/// nothing is drawn outside it.
+fn draw_centered_text(
+    canvas: &mut RgbaImage,
+    font: &Font,
+    font_size: f32,
+    color: [u8; 4],
+    text: &str,
+    clip_circle: Option<(f32, f32, f32)>,
+) {
     let ab_font = font.font_arc();
-    let scaled = ab_font.as_scaled(gd_scale(font_size));
+    let scale = gd_scale(ab_font, font_size);
+    let scaled = ab_font.as_scaled(scale);
 
     let mut glyphs = Vec::new();
     let mut caret_x = 0.0f32;
@@ -442,7 +470,7 @@ fn draw_centered_text(canvas: &mut RgbaImage, font: &Font, font_size: f32, color
         if let Some(prev) = prev_id {
             caret_x += scaled.kern(prev, id);
         }
-        glyphs.push(id.with_scale_and_position(gd_scale(font_size), point(caret_x, 0.0)));
+        glyphs.push(id.with_scale_and_position(scale, point(caret_x, 0.0)));
         caret_x += scaled.h_advance(id);
         prev_id = Some(id);
     }
@@ -483,7 +511,9 @@ fn draw_centered_text(canvas: &mut RgbaImage, font: &Font, font_size: f32, color
         og.draw(|gx, gy, cov| {
             let px = ox + gx as i32;
             let py = oy + gy as i32;
-            if px >= 0 && py >= 0 && px < w && py < h {
+            let inside_clip =
+                clip_circle.is_none_or(|(cx, cy, r)| (px as f32 + 0.5 - cx).hypot(py as f32 + 0.5 - cy) <= r);
+            if px >= 0 && py >= 0 && px < w && py < h && inside_clip {
                 let a = ((f32::from(color[3]) * cov.clamp(0.0, 1.0)).round()) as u8;
                 if a > 0 {
                     blend_over(
@@ -506,7 +536,8 @@ fn draw_text_at(
     anchor_y: f32,
 ) {
     let ab_font = font.font_arc();
-    let scaled = ab_font.as_scaled(gd_scale(font_size));
+    let scale = gd_scale(ab_font, font_size);
+    let scaled = ab_font.as_scaled(scale);
 
     let mut caret_x = 0.0f32;
     let mut prev_id = None;
@@ -517,7 +548,7 @@ fn draw_text_at(
         if let Some(prev) = prev_id {
             caret_x += scaled.kern(prev, id);
         }
-        let g = id.with_scale_and_position(gd_scale(font_size), point(caret_x, 0.0));
+        let g = id.with_scale_and_position(scale, point(caret_x, 0.0));
         if let Some(og) = ab_font.outline_glyph(g) {
             max_x = max_x.max(og.px_bounds().max.x);
             outlined.push(og);

@@ -636,7 +636,8 @@ pub struct WatermarkOptions {
     pub text: String,
     /// Position on the avatar canvas (default `BottomRight`).
     pub position: WatermarkPosition,
-    /// Opacity in `0.0..=1.0` (default `0.3`).
+    /// Opacity in `0.0..=1.0` (default `0.7`). PHP passes its `opacity` option (`0.3`) to
+    /// `withTransparency()`, so its watermark is 70% opaque; `0.7` draws the same picture.
     pub opacity: f32,
     /// Watermark text color (default `#FFFFFF`).
     pub color: Color,
@@ -645,13 +646,13 @@ pub struct WatermarkOptions {
 }
 
 impl WatermarkOptions {
-    /// Creates watermark options with PHP defaults (`BottomRight`, opacity `0.3`, color `#FFFFFF`).
+    /// Creates watermark options with PHP's defaults (`BottomRight`, 70% opaque, color `#FFFFFF`).
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
             position: WatermarkPosition::BottomRight,
-            opacity: 0.3,
+            opacity: 0.7,
             color: Color::from_known("#FFFFFF", [0xff, 0xff, 0xff, 255]),
             font_size: None,
         }

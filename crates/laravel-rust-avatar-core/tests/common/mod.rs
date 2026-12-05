@@ -80,10 +80,20 @@ pub fn ok_value(expected: &Value) -> &Value {
     &expected["value"]
 }
 
+/// The owned `value` of a case whose PHP outcome is `ok`.
+pub fn php_value(suite: &str, id: &str) -> Value {
+    ok_value(&case(suite, id)["expected"]).clone()
+}
+
 /// The error class of a case whose PHP outcome is an error.
 pub fn error_class(expected: &Value) -> &str {
     assert_eq!(expected["status"], "error", "PHP outcome was ok: {expected}");
     expected["class"].as_str().expect("error class")
+}
+
+/// The error class of a case whose PHP outcome is an error.
+pub fn php_error_class(suite: &str, id: &str) -> String {
+    error_class(&case(suite, id)["expected"]).to_owned()
 }
 
 /// Builds the Rust config for a case's `profile`: `standalone` (`new Avatar()`), `laravel_config`
@@ -104,16 +114,22 @@ pub fn config_for(profile: &str, config: Option<&Value>) -> AvatarConfig {
 }
 
 /// Overlays `overlay` onto `base`, merging nested objects key by key (PHP's `+` for `border`).
+/// PHP's camelCase keys (`fontSize`) map onto the Rust field names (`font_size`).
 fn merge(base: &mut Value, overlay: &Value) {
     let (Value::Object(base), Value::Object(overlay)) = (&mut *base, overlay) else {
         panic!("merge expects objects");
     };
     for (key, value) in overlay {
-        match base.get_mut(key) {
+        let key = match key.as_str() {
+            "fontSize" => "font_size".to_owned(),
+            "fontFamily" => "font_family".to_owned(),
+            other => other.to_owned(),
+        };
+        match base.get_mut(&key) {
             Some(slot @ Value::Object(_)) if value.is_object() => merge(slot, value),
             Some(slot) => *slot = value.clone(),
             None => {
-                base.insert(key.clone(), value.clone());
+                base.insert(key, value.clone());
             }
         }
     }
@@ -357,91 +373,95 @@ pub struct ImageMeta {
     pub bounds: Option<(i64, i64, i64, i64)>,
 }
 
-/// Decodes PNG/JPEG/WebP bytes and probes them exactly like the PHP generator does.
-pub fn inspect(encoded: &[u8], border_size: u32) -> ImageMeta {
-    let reader = image::ImageReader::new(std::io::Cursor::new(encoded))
-        .with_guessed_format()
-        .expect("guessed format");
-    let format = reader.format().expect("image format");
-    let decoded = reader.decode().expect("decoded image");
-    inspect_rgba(decoded.to_rgba8(), border_size, format)
+/// Probes an RGBA image like the PHP generator's `inspectImageBytes()`.
+pub trait Inspect {
+    /// `border_size` and `shape` tell where the border band ends, so glyph ink is counted in the
+    /// middle band, inside the shape, and an anti-aliased edge is never ink.
+    fn inspect(&self, border_size: u32, shape: Shape) -> ImageMeta;
 }
 
-pub fn inspect_rgba(img: image::RgbaImage, border_size: u32, format: image::ImageFormat) -> ImageMeta {
-    let (w, h) = (img.width(), img.height());
-    let pixel = |x: u32, y: u32| -> [u8; 4] {
-        let p = img.get_pixel(x, y);
-        // GD stores fully transparent pixels as white with alpha 0; keep RGB only when opaque.
-        if p[3] == 0 {
-            [255, 255, 255, 0]
-        } else {
-            [p[0], p[1], p[2], p[3]]
+impl Inspect for image::RgbaImage {
+    fn inspect(&self, border_size: u32, shape: Shape) -> ImageMeta {
+        let (w, h) = (self.width(), self.height());
+        let pixel = |x: u32, y: u32| -> [u8; 4] {
+            let p = self.get_pixel(x, y);
+            // GD stores fully transparent pixels as white with alpha 0; keep RGB only when opaque.
+            if p[3] == 0 {
+                [255, 255, 255, 0]
+            } else {
+                [p[0], p[1], p[2], p[3]]
+            }
+        };
+        let clamp_y = |y: i64| -> u32 { y.clamp(0, i64::from(h) - 1) as u32 };
+        let rgba = |c: [u8; 4]| json!([c[0], c[1], c[2], c[3]]);
+        let mut samples = serde_json::Map::new();
+        samples.insert("corner".into(), rgba(pixel(0, 0)));
+        samples.insert("corner_opposite".into(), rgba(pixel(w - 1, h - 1)));
+        samples.insert("center".into(), rgba(pixel(w / 2, h / 2)));
+        if border_size > 0 {
+            samples.insert(
+                "border".into(),
+                rgba(pixel(w / 2, clamp_y(i64::from(border_size / 2)))),
+            );
         }
-    };
-    let clamp_y = |y: i64| -> u32 { y.clamp(0, i64::from(h) - 1) as u32 };
-    let rgba = |c: [u8; 4]| json!([c[0], c[1], c[2], c[3]]);
-    let mut samples = serde_json::Map::new();
-    samples.insert("corner".into(), rgba(pixel(0, 0)));
-    samples.insert("corner_opposite".into(), rgba(pixel(w - 1, h - 1)));
-    samples.insert("center".into(), rgba(pixel(w / 2, h / 2)));
-    if border_size > 0 {
         samples.insert(
-            "border".into(),
-            rgba(pixel(w / 2, clamp_y(i64::from(border_size / 2)))),
+            "fill".into(),
+            rgba(pixel(w / 2, clamp_y(i64::from(border_size) + 2))),
         );
-    }
-    samples.insert(
-        "fill".into(),
-        rgba(pixel(w / 2, clamp_y(i64::from(border_size) + 2))),
-    );
-    samples.insert(
-        "fill_left".into(),
-        rgba(pixel(w / 4, clamp_y(i64::from(border_size) + 2))),
-    );
+        samples.insert(
+            "fill_left".into(),
+            rgba(pixel(w / 4, clamp_y(i64::from(border_size) + 2))),
+        );
 
-    let fill = pixel(w / 2, clamp_y(i64::from(border_size) + 2));
-    let border = (border_size > 0).then(|| pixel(w / 2, clamp_y(i64::from(border_size / 2))));
-    let far = |a: [u8; 4], b: [u8; 4]| {
-        i32::from(a[0]).abs_diff(i32::from(b[0]))
-            + i32::from(a[1]).abs_diff(i32::from(b[1]))
-            + i32::from(a[2]).abs_diff(i32::from(b[2]))
-            > 60
-    };
-    let (x0, x1) = (
-        (f64::from(w) * 0.12).floor() as i64,
-        (f64::from(w) * 0.88).ceil() as i64,
-    );
-    let (y0, y1) = (
-        (f64::from(h) * 0.12).floor() as i64,
-        (f64::from(h) * 0.88).ceil() as i64,
-    );
-    let mut ink_pixels = 0;
-    let mut bounds: Option<(i64, i64, i64, i64)> = None;
-    for y in y0..y1 {
-        for x in x0..x1 {
-            if x < 0 || y < 0 || x >= i64::from(w) || y >= i64::from(h) {
-                continue;
+        let fill = pixel(w / 2, clamp_y(i64::from(border_size) + 2));
+        let far = |a: [u8; 4], b: [u8; 4]| (0..3).map(|c| a[c].abs_diff(b[c]) as i64).sum::<i64>() > 60;
+        let (cx, cy) = (f64::from(w) / 2.0, f64::from(h) / 2.0);
+        // Inside the fill: two pixels clear of the border band and its anti-aliased inner edge.
+        let inner = f64::from(w.saturating_sub(border_size).min(h.saturating_sub(border_size))) / 2.0 - 3.0;
+        let band = i64::from(border_size) + 1;
+        let interior = |x: i64, y: i64| match shape {
+            // PHP's circle: diameter `width - border`, centered on the image.
+            Shape::Circle => (f64::from(x as u32) + 0.5 - cx).hypot(f64::from(y as u32) + 0.5 - cy) <= inner,
+            Shape::Square => {
+                x >= band && y >= band && x < i64::from(w) - band - 1 && y < i64::from(h) - band - 1
             }
-            let p = pixel(x as u32, y as u32);
-            if p[3] < 128 || !far(p, fill) || border.is_some_and(|b| !far(p, b)) {
-                continue;
-            }
-            ink_pixels += 1;
-            bounds = Some(match bounds {
-                None => (x, y, x, y),
-                Some((min_x, min_y, max_x, max_y)) => {
-                    (min_x.min(x), min_y.min(y), max_x.max(x), max_y.max(y))
+            _ => unreachable!("Shape has two variants"),
+        };
+        let (x0, x1) = (
+            (f64::from(w) * 0.12).floor() as i64,
+            (f64::from(w) * 0.88).ceil() as i64,
+        );
+        let (y0, y1) = (
+            (f64::from(h) * 0.12).floor() as i64,
+            (f64::from(h) * 0.88).ceil() as i64,
+        );
+        let mut ink_pixels = 0;
+        let mut bounds: Option<(i64, i64, i64, i64)> = None;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                if x < 0 || y < 0 || x >= i64::from(w) || y >= i64::from(h) || !interior(x, y) {
+                    continue;
                 }
-            });
+                let p = pixel(x as u32, y as u32);
+                if p[3] < 128 || !far(p, fill) {
+                    continue;
+                }
+                ink_pixels += 1;
+                bounds = Some(match bounds {
+                    None => (x, y, x, y),
+                    Some((min_x, min_y, max_x, max_y)) => {
+                        (min_x.min(x), min_y.min(y), max_x.max(x), max_y.max(y))
+                    }
+                });
+            }
         }
-    }
-    let _ = format;
-    ImageMeta {
-        width: w,
-        height: h,
-        samples,
-        ink_pixels,
-        bounds,
+        ImageMeta {
+            width: w,
+            height: h,
+            samples,
+            ink_pixels,
+            bounds,
+        }
     }
 }
 
@@ -455,10 +475,12 @@ pub fn mime_of(encoded: &[u8]) -> &'static str {
         .unwrap_or("application/octet-stream")
 }
 
-/// Allowed channel difference for a solid probe: GD draws without anti-aliasing, so PNG and WebP
-/// match exactly (small slack for the renderer); JPEG is lossy.
+/// Allowed channel difference for a solid probe: GD draws without anti-aliasing, so a lossless
+/// image matches exactly (small slack for the renderer).
 pub const RASTER_TOLERANCE: i32 = 4;
-pub const JPEG_TOLERANCE: i32 = 12;
+/// GD encodes JPEG (2x2 chroma subsampling) and WebP lossily, so a probe two pixels from a color
+/// edge drifts.
+pub const LOSSY_TOLERANCE: i32 = 16;
 
 /// Asserts a solid-colour probe is opaque and within `tolerance` of every PHP channel.
 pub fn assert_probe(context: &str, rust: &Value, php: &Value, tolerance: i32) {

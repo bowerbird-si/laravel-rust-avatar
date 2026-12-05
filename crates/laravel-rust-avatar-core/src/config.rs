@@ -298,7 +298,7 @@ impl<'de> Deserialize<'de> for ThemeSelection {
 ///
 /// PHP equivalent: an entry inside `config['themes']` or the argument to `Avatar::addTheme` / `applyTheme`.
 #[non_exhaustive]
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Theme {
     /// Optional shape override.
     pub shape: Option<Shape>,
@@ -329,7 +329,36 @@ pub struct Theme {
     pub(crate) partial_border: Option<PartialBorder>,
 }
 
+/// Themes are equal when they have the same effect: a border given in full equals the same three
+/// values given separately.
+impl PartialEq for Theme {
+    fn eq(&self, other: &Self) -> bool {
+        self.shape == other.shape
+            && self.chars == other.chars
+            && self.backgrounds == other.backgrounds
+            && self.foregrounds == other.foregrounds
+            && self.fonts == other.fonts
+            && self.font_size == other.font_size
+            && self.width == other.width
+            && self.height == other.height
+            && self.responsive == other.responsive
+            && self.ascii == other.ascii
+            && self.uppercase == other.uppercase
+            && self.rtl == other.rtl
+            && self.border_parts() == other.border_parts()
+    }
+}
+
 impl Theme {
+    /// The border values this theme sets, each absent when the theme leaves it to the base config.
+    fn border_parts(&self) -> (Option<u32>, Option<&BorderColor>, Option<u32>) {
+        match (&self.border, &self.partial_border) {
+            (Some(border), _) => (Some(border.size), Some(&border.color), Some(border.radius)),
+            (None, Some(partial)) => (partial.size, partial.color.as_ref(), partial.radius),
+            (None, None) => (None, None, None),
+        }
+    }
+
     /// Creates an empty theme with no overrides.
     #[must_use]
     pub fn new() -> Self {
@@ -833,6 +862,48 @@ impl Default for RenderLimits {
 }
 
 impl RenderLimits {
+    /// Lowers or raises the maximum width and height in pixels.
+    #[must_use]
+    pub const fn max_dimension(mut self, max_dimension: u32) -> Self {
+        self.max_dimension = max_dimension;
+        self
+    }
+
+    /// Lowers or raises the maximum total pixel count.
+    #[must_use]
+    pub const fn max_pixels(mut self, max_pixels: u64) -> Self {
+        self.max_pixels = max_pixels;
+        self
+    }
+
+    /// Lowers or raises the maximum name length in bytes.
+    #[must_use]
+    pub const fn max_name_bytes(mut self, max_name_bytes: usize) -> Self {
+        self.max_name_bytes = max_name_bytes;
+        self
+    }
+
+    /// Lowers or raises the maximum font file size in bytes.
+    #[must_use]
+    pub const fn max_font_bytes(mut self, max_font_bytes: usize) -> Self {
+        self.max_font_bytes = max_font_bytes;
+        self
+    }
+
+    /// Lowers or raises the maximum number of sprite sheet variations.
+    #[must_use]
+    pub const fn max_sprite_variations(mut self, max_sprite_variations: usize) -> Self {
+        self.max_sprite_variations = max_sprite_variations;
+        self
+    }
+
+    /// Lowers or raises the maximum batch size.
+    #[must_use]
+    pub const fn max_batch_size(mut self, max_batch_size: usize) -> Self {
+        self.max_batch_size = max_batch_size;
+        self
+    }
+
     /// Validates `width`, `height`, and total pixel count against these limits.
     pub(crate) fn check_dimensions(&self, width: u32, height: u32) -> Result<(), Error> {
         if width == 0 || height == 0 {

@@ -366,7 +366,10 @@ impl<'de> Deserialize<'de> for HdConfig {
             #[serde(default)]
             webp_lossless: Option<bool>,
         }
+        // Every key of PHP's `config/config-hd.php` has a field, so a typo or a key from another
+        // version is an error instead of a silently ignored setting.
         #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
         struct Raw {
             // Flat fields (Rust-native shape)
             enabled: Option<bool>,

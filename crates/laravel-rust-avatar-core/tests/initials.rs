@@ -1,4 +1,9 @@
 //! `avatar.initials.*` and `avatar.generator.interface`: PHP `DefaultGenerator::make`.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 
@@ -92,6 +97,13 @@ fn email_parsing_matches_php() {
         );
         assert_eq!(actual, expected.as_str().expect("initials"), "{input}");
     }
+}
+
+#[test]
+fn ascii_transliteration_matches_php() {
+    // `DefaultGenerator` with `ascii = true`: the transliterated name, then the word split.
+    assert_cases("initials", "initials-ascii-", &["initials-ascii-sweep"]);
+    // The raw `Str::ascii()` table is checked by `initials::tests::ascii_sweep_matches_php`.
 }
 
 #[test]

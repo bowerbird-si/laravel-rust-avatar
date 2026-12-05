@@ -457,3 +457,74 @@ pub(crate) fn to_ascii_en(input: &str) -> String {
         .map(char::from)
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{is_valid_php_email, to_ascii_en};
+
+    fn sweep() -> Vec<(String, String)> {
+        let path = format!(
+            "{}/../../conformance/fixtures/initials.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let fixture: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("initials.json")).expect("JSON");
+        let case = fixture["cases"]
+            .as_array()
+            .expect("cases")
+            .iter()
+            .find(|case| case["id"] == "initials-ascii-sweep")
+            .expect("initials-ascii-sweep");
+        case["expected"]["value"]
+            .as_object()
+            .expect("input -> ASCII map")
+            .iter()
+            .map(|(input, output)| (input.clone(), output.as_str().expect("ASCII").to_owned()))
+            .collect()
+    }
+
+    /// `initials-ascii-sweep` in `conformance/fixtures/initials.json`: PHP's `Str::ascii()` for
+    /// every input of the sweep (Latin-1, strided samples of every plane, every multi-character
+    /// key of the `voku/portable-ascii` table, and control and whitespace oddities).
+    #[test]
+    fn ascii_sweep_matches_php() {
+        let sweep = sweep();
+        assert!(
+            sweep.len() >= 4000,
+            "the sweep carries every input: {}",
+            sweep.len()
+        );
+        for (input, expected) in &sweep {
+            assert_eq!(&to_ascii_en(input), expected, "{input:?}");
+        }
+    }
+
+    #[test]
+    fn email_validation_decides_whether_the_local_part_is_split() {
+        for accepted in [
+            "adi.budi@laravolt.com",
+            "\"foo@bar\"@example.com",
+            "a+b=c@example.co",
+            "a@[1.2.3.4]",
+            "a@[IPv6:1:2:3:4:5:6:7:8]",
+            "a@[IPv6:1::1.2.3.4]",
+        ] {
+            assert!(is_valid_php_email(accepted), "{accepted}");
+        }
+        for rejected in [
+            "",
+            "a@b",
+            "not-an-email@",
+            "@example.com",
+            "a..b@example.com",
+            "x@y.1a",
+            "a@-b.com",
+            "a@[1.2.3.04]",
+            "a@[IPv6:1:2:3:4:5:6:7]",
+            "a@[IPv6::1.2.3.4]",
+            "é@b.com",
+        ] {
+            assert!(!is_valid_php_email(rejected), "{rejected}");
+        }
+    }
+}

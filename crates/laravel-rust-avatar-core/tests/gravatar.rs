@@ -1,4 +1,9 @@
 //! `avatar.gravatar.*`: PHP `Avatar::toGravatar()`.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 
@@ -7,14 +12,13 @@ use laravel_rust_avatar_core::{AvatarConfig, AvatarFactory};
 use serde_json::Value;
 
 fn avatar_for(input: &Value) -> laravel_rust_avatar_core::Avatar {
-    let avatar = AvatarFactory::new(AvatarConfig::standalone_defaults())
+    AvatarFactory::new(AvatarConfig::standalone_defaults())
         .expect("config")
         .create(input["name"].as_str().expect("name"))
         .set_dimension(
             u32::try_from(input["width"].as_i64().expect("width")).expect("width"),
             None,
-        );
-    avatar
+        )
 }
 
 fn php_url(expected: &Value) -> &str {

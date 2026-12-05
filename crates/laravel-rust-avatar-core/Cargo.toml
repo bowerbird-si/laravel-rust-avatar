@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-avatar-core"
-description = "Framework-free core for the Rust port of laravolt/avatar: initials, themes, SVG, raster PNG/JPEG/WebP, base64, and Gravatar URLs. Community package, not affiliated with Laravel."
+description = "Rust port of laravolt/avatar: framework-free core with initials, themes, byte-identical SVG, raster PNG/JPEG/WebP, base64 and Gravatar URLs. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-avatar-core"
 readme = "README.md"
 keywords = ["laravel", "avatar", "laravolt", "svg", "gravatar"]

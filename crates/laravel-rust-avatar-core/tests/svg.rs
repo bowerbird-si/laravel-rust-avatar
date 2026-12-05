@@ -1,4 +1,9 @@
 //! `avatar.svg.*`: PHP `Avatar::toSvg()`, byte for byte.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 

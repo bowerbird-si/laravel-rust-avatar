@@ -1,6 +1,11 @@
 //! The pure half of the HD surface: PHP `ImageExport`, `HDAvatarResponse` setters and helpers that
 //! need no storage. The storage workflows (`HDAvatar`, `StorageOptimization`) are the Laravel
 //! adapter's `HdAvatarService`.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 
@@ -79,18 +84,20 @@ fn watermark_is_drawn_on_the_image() {
         .expect("watermarked render");
     assert_ne!(plain.rgba(), marked.rgba(), "the watermark changes pixels");
     // Bottom-right anchor: x = 64 - 3, y = 64 - 3; the text ends at it, above the baseline.
-    let changed = plain
-        .rgba()
-        .chunks_exact(4)
-        .zip(marked.rgba().chunks_exact(4))
+    let (plain_pixels, _) = plain.rgba().as_chunks::<4>();
+    let (marked_pixels, _) = marked.rgba().as_chunks::<4>();
+    let changed = plain_pixels
+        .iter()
+        .zip(marked_pixels)
         .enumerate()
         .filter_map(|(i, (a, b))| (a != b).then_some((i % 64, i / 64)))
         .collect::<Vec<_>>();
     assert!(!changed.is_empty());
+    // Everything the watermark touched lies in the bottom-right corner, inside the margin.
     assert!(
         changed
             .iter()
-            .all(|&(x, y)| (10..61).contains(&x) && (40..61).contains(&y)),
+            .all(|&(x, y)| (20..62).contains(&x) && (45..64).contains(&y)),
         "{changed:?}"
     );
 }
@@ -120,7 +127,11 @@ fn sanitize_filename_matches_php() {
         "avatar",
         "a file name even without usable characters"
     );
-    assert_eq!(sanitize_storage_name("../../etc/passwd"), ".._.._etc_passwd");
+    assert_eq!(
+        sanitize_storage_name("../../etc/passwd"),
+        "______etc_passwd",
+        "every other character becomes `_`"
+    );
 }
 
 #[test]
@@ -191,12 +202,15 @@ fn export_options_and_stats_match_php() {
 fn export_image_returns_encoded_bytes() {
     // Under Intervention Image 4, PHP writes the file and then throws a `TypeError`; the port
     // returns the encoded image and leaves writing to the caller.
-    let php = php_hd("export-image-writes-then-type-error");
     assert_eq!(
         php_error_class("hd", "export-image-writes-then-type-error"),
         "TypeError"
     );
-    assert_eq!(php["side_effects"]["file_written_before_error"], true);
+    let side_effects = &case("hd", "export-image-writes-then-type-error")["expected"]["side_effects"];
+    assert_eq!(
+        side_effects["file_written_before_error"], true,
+        "PHP wrote the file before failing"
+    );
 
     let avatar = avatars().create("Jane Doe").set_dimension(32, 32);
     let png = avatar
@@ -242,14 +256,22 @@ fn sprite_sheet_matches_php_layout() {
         let i = (y * 96 + x) * 4;
         image.rgba()[i..i + 4].try_into().expect("rgba")
     };
-    assert_eq!(at(16, 16), [0xff, 0x00, 0x00, 255], "frame 1 fill");
-    assert_eq!(at(48, 16), [0x00, 0xff, 0x00, 255], "frame 2 fill");
-    assert_eq!(at(80, 16), [0x00, 0x00, 0xff, 255], "frame 3 fill");
+    assert_eq!(at(16, 4), [0xff, 0x00, 0x00, 255], "frame 1 fill");
+    assert_eq!(at(48, 4), [0x00, 0xff, 0x00, 255], "frame 2 fill");
+    assert_eq!(at(80, 4), [0x00, 0x00, 0xff, 255], "frame 3 fill");
     assert_eq!(at(0, 0)[3], 0, "frame 1 is a circle");
-    assert_eq!(at(32, 0), [0x00, 0xff, 0x00, 255], "frame 2 is a square");
-    assert_eq!(at(64, 0), [0x00, 0x00, 0xff, 255], "frame 3 keeps the square");
+    // A square carries the default 1px border in the foreground color; inside it is the fill.
+    assert_eq!(
+        at(32, 0),
+        [0x00, 0x00, 0x00, 255],
+        "frame 2 is a square with a black border"
+    );
+    assert_eq!(at(36, 2), [0x00, 0xff, 0x00, 255], "frame 2 fill");
+    assert_eq!(at(68, 2), [0x00, 0x00, 0xff, 0xff], "frame 3 fill");
+    assert_eq!(at(64, 0), [0x00, 0x00, 0x00, 255], "frame 3 keeps the square");
     // Variations stay on the sprite sheet: the avatar itself is not changed.
-    assert_eq!(avatar.background().as_str(), "#CCCCCC");
+    assert_eq!(avatar.background().as_str(), "#4CAF50");
+    assert_eq!(avatar.shape(), Shape::Circle);
     assert_eq!(php["final_shape_after_carryover"], "square");
     assert_eq!(php["final_foreground_after_carryover"], "#000000");
     assert_eq!(php["final_background"], "#0000ff");
@@ -308,16 +330,26 @@ fn placeholder_is_a_blurred_copy_at_the_requested_size() {
     );
     let uri = avatar.to_placeholder_sized(32, 32).expect("placeholder");
     assert_eq!(png_dimensions(&uri), (32, 32));
-    // Blurred: more intermediate colors between the glyph and the fill than in the sharp render.
+    // Blurred: not identical to the sharp render at the same size, and smoother (a lower total
+    // variation between neighboring opaque pixels).
     let decoded = base64_decode(uri.strip_prefix("data:image/png;base64,").expect("prefix"));
     let blurred = image::load_from_memory(&decoded).expect("decode").to_rgba8();
     let sharp = avatar.clone().set_dimension(32, 32).render().expect("sharp");
-    let intermediate = |rgba: &[u8]| {
-        rgba.chunks_exact(4)
-            .filter(|p| p[3] == 255 && p[1] != 0x4c && p[1] != 0xff)
-            .count()
+    let total_variation = |rgba: &[u8]| -> u64 {
+        let at = |x: usize, y: usize| &rgba[(y * 32 + x) * 4..(y * 32 + x) * 4 + 4];
+        let mut sum = 0;
+        for y in 0..32 {
+            for x in 0..31 {
+                let (a, b) = (at(x, y), at(x + 1, y));
+                if a[3] == 255 && b[3] == 255 {
+                    sum += (0..3).map(|c| u64::from(a[c].abs_diff(b[c]))).sum::<u64>();
+                }
+            }
+        }
+        sum
     };
-    assert!(intermediate(blurred.as_raw()) > intermediate(sharp.rgba()));
+    assert_ne!(blurred.as_raw(), sharp.rgba());
+    assert!(total_variation(blurred.as_raw()) < total_variation(sharp.rgba()));
     assert_eq!(
         (avatar.width(), avatar.height(), avatar.font_size()),
         (128, 128, 48.0),

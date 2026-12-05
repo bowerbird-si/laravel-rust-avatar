@@ -27,12 +27,17 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 144
+count = 146
 source = "self"
 
 [parity]
 level = "partial"
-verified = 2026-12-04
+verified = 2026-12-05
+
+# Test paths are relative to the repository root:
+#   crates/laravel-rust-avatar-core/tests/<suite>.rs::<test>   the core crate's conformance suites
+#   crates/laravel-rust-avatar-core/src/initials/mod.rs::<test> the transliteration table (crate-private)
+#   conformance/fixtures/<suite>.json#<case-id>               the PHP outcome that is compared
 
 # ------------------------------------------------------------------------------
 # Core Avatar, generator, selection, attributes, SVG, raster, Gravatar, cache
@@ -41,205 +46,353 @@ verified = 2026-12-04
 [[ability]]
 id = "avatar.construct"
 upstream = "Avatar::__construct"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::standalone_defaults_match_php",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::laravel_defaults_pick_the_colorful_theme",
+    "conformance/fixtures/selection.json#selection-standalone-defaults",
+]
 core = true
 
 [[ability]]
 id = "avatar.create"
 upstream = "Avatar::create"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::create_reapplies_the_theme_and_keeps_overrides_without_one",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::initials_are_current_without_a_render",
+    "conformance/fixtures/selection.json#selection-repeated-create-state-persistence",
+]
 core = true
 
 [[ability]]
 id = "avatar.apply-theme"
 upstream = "Avatar::applyTheme"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::theme_registration_and_apply_match_php",
+    "conformance/fixtures/selection.json#selection-add-theme-and-apply-theme",
+]
 core = true
 
 [[ability]]
 id = "avatar.add-theme"
 upstream = "Avatar::addTheme"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::theme_registration_and_apply_match_php",
+    "conformance/fixtures/selection.json#selection-add-theme-and-apply-theme",
+]
 core = true
 
 [[ability]]
 id = "avatar.set-theme"
 upstream = "Avatar::setTheme"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::theme_selection_matches_php",
+    "conformance/fixtures/selection.json#selection-theme-runtime-wildcard-noop",
+]
 core = true
 
 [[ability]]
 id = "avatar.selection.deterministic"
 upstream = "Avatar::getRandomElement"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::selection_follows_the_name_bytes",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::empty_name_picks_the_first_entry",
+    "conformance/fixtures/selection.json#selection-deterministic-raw-utf8-bytes",
+]
 core = true
 
 [[ability]]
 id = "avatar.generator.interface"
 upstream = "GeneratorInterface::make and Avatar::setGenerator"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::custom_generator_receives_php_arguments",
+    "conformance/fixtures/initials.json#initials-custom-generator-args",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.single-word"
 upstream = "DefaultGenerator::make (single word)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::single_word_matches_php",
+    "crates/laravel-rust-avatar-core/tests/initials.rs::negative_length_is_not_representable",
+    "conformance/fixtures/initials.json#initials-single-word-chars-0",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.multi-word"
 upstream = "DefaultGenerator::make (multi word)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::multi_word_matches_php",
+    "conformance/fixtures/initials.json#initials-multi-word-double-space",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.empty"
 upstream = "DefaultGenerator::make (empty string)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::empty_name_matches_php",
+    "conformance/fixtures/initials.json#initials-null-input",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.email"
 upstream = "DefaultGenerator::setName (email parsing)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::email_parsing_matches_php",
+    "crates/laravel-rust-avatar-core/src/initials/mod.rs::email_validation_decides_whether_the_local_part_is_split",
+    "conformance/fixtures/initials.json#initials-email-sweep",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.ascii"
 upstream = "DefaultGenerator::make (ascii transliteration)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::ascii_transliteration_matches_php",
+    "crates/laravel-rust-avatar-core/src/initials/mod.rs::ascii_sweep_matches_php",
+    "conformance/fixtures/initials.json#initials-ascii-sweep",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.uppercase"
 upstream = "DefaultGenerator::make (uppercase)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::uppercase_is_ascii_only_like_php",
+    "crates/laravel-rust-avatar-core/tests/initials.rs::unicode_uppercase_is_opt_in",
+    "conformance/fixtures/initials.json#initials-uppercase-non-ascii-accent",
+]
 core = true
 
 [[ability]]
 id = "avatar.initials.rtl"
 upstream = "DefaultGenerator::make (rtl codepoint reversal)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/initials.rs::rtl_reverses_codepoints",
+    "conformance/fixtures/initials.json#initials-rtl-arabic",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-background"
 upstream = "AttributeSetter::setBackground"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-foreground"
 upstream = "AttributeSetter::setForeground"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-dimension"
 upstream = "AttributeSetter::setDimension"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-responsive"
 upstream = "AttributeSetter::setResponsive"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-font-size"
 upstream = "AttributeSetter::setFontSize"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::float_formatting_matches_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-font-family"
 upstream = "AttributeSetter::setFontFamily"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-border"
 upstream = "AttributeSetter::setBorder"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-border-radius"
 upstream = "AttributeSetter::setBorderRadius"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::square_matches_php_bytes",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-shape"
 upstream = "AttributeSetter::setShape"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "crates/laravel-rust-avatar-core/tests/raster.rs::invalid_shape_is_rejected",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-chars"
 upstream = "AttributeSetter::setChars"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::initials_are_current_without_a_render",
+    "conformance/fixtures/selection.json#selection-setters-and-getters",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.set-font"
 upstream = "AttributeSetter::setFont"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::set_font_ignores_a_missing_file",
+    "conformance/fixtures/selection.json#selection-set-font-valid-and-invalid",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.getters"
 upstream = "getBackground, getForeground, getShape, getInitial"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/selection.rs::typed_getters_replace_get_attribute",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::runtime_overrides_and_getters_match_php",
+]
 core = true
 
 [[ability]]
 id = "avatar.attr.get-attribute"
 upstream = "AttributeGetter::getAttribute"
-status = "planned"
+status = "diverged"
+reason = "PHP's getAttribute($key) reads any protected property by name; the port has typed getters (name, initials, background, foreground, shape, width, height, border, font) instead."
+tests = ["crates/laravel-rust-avatar-core/tests/selection.rs::typed_getters_replace_get_attribute"]
 core = false
 
 [[ability]]
 id = "avatar.svg.circle"
 upstream = "Avatar::toSvg (circle)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/svg.rs::circle_matches_php_bytes",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::float_formatting_matches_php",
+    "conformance/fixtures/svg.json#svg-circle-odd-non-square",
+]
 core = true
 
 [[ability]]
 id = "avatar.svg.square"
 upstream = "Avatar::toSvg (square)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/svg.rs::square_matches_php_bytes",
+    "conformance/fixtures/svg.json#svg-square-odd-non-square",
+]
 core = true
 
 [[ability]]
 id = "avatar.svg.responsive"
 upstream = "Avatar::toSvg (responsive)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/svg.rs::responsive_matches_php_bytes",
+    "conformance/fixtures/svg.json#svg-responsive-square",
+]
 core = true
 
 [[ability]]
 id = "avatar.svg.font-family"
 upstream = "Avatar::toSvg (font-family)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/svg.rs::font_family_matches_php_bytes",
+    "conformance/fixtures/svg.json#svg-font-family-zero-omitted",
+]
 core = true
 
 [[ability]]
 id = "avatar.svg.escaping"
 upstream = "Avatar::escapeSvg"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/svg.rs::escaping_matches_php_bytes",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::control_characters_are_stripped",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::svg_is_safe_to_inline",
+    "conformance/fixtures/svg.json#svg-escaping-xml-chars-and-apos",
+]
 core = true
 
 [[ability]]
 id = "avatar.svg.unknown-shape"
 upstream = "Avatar::toSvg (unknown shape)"
-status = "planned"
+status = "diverged"
+reason = "Shapes are a closed set: an unknown shape is an error and \"Circle\" is the circle. PHP emits an SVG without any geometry for both."
+tests = ["crates/laravel-rust-avatar-core/tests/svg.rs::unknown_shapes_are_rejected"]
 core = false
 
 [[ability]]
 id = "avatar.raster.build"
 upstream = "Avatar::buildAvatar"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/raster.rs::geometry_and_colors_match_php",
+    "crates/laravel-rust-avatar-core/tests/raster.rs::shape_names_are_case_insensitive_like_the_raster_path",
+    "crates/laravel-rust-avatar-core/tests/raster.rs::invalid_shape_is_rejected",
+    "conformance/fixtures/raster.json#raster-circle-opensans",
+]
 core = true
 
 [[ability]]
@@ -251,37 +404,58 @@ core = true
 [[ability]]
 id = "avatar.raster.to-string"
 upstream = "Avatar::__toString"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/raster.rs::base64_data_uri_matches_php",
+    "conformance/fixtures/raster.json#raster-to-base64-and-to-string",
+]
 core = true
 
 [[ability]]
 id = "avatar.raster.save"
 upstream = "Avatar::save"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/raster.rs::save_writes_png_jpeg_and_webp",
+    "conformance/fixtures/raster.json#raster-save-png-jpg-webp",
+]
 core = true
 
 [[ability]]
 id = "avatar.raster.image-object"
 upstream = "Avatar::getImageObject"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-avatar-core/tests/raster.rs::image_object_exposes_rgba_and_encoders"]
 core = false
 
 [[ability]]
 id = "avatar.raster.fonts"
 upstream = "config.fonts bundled font assets"
-status = "planned"
+status = "diverged"
+reason = "Only Open Sans Bold (Apache-2.0) is bundled. laravolt/avatar's rockwell.ttf is proprietary (Adobe/Monotype) and is not redistributed; the port renders with Open Sans where PHP would pick Rockwell, unless other fonts are configured."
+tests = ["crates/laravel-rust-avatar-core/tests/raster.rs::bundled_font_is_opensans_only"]
 core = true
 
 [[ability]]
 id = "avatar.gravatar.url"
 upstream = "Avatar::toGravatar"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::url_matches_php",
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::hash_covers_only_the_trimmed_ascii_lowercased_name",
+    "conformance/fixtures/gravatar.json#gravatar-trim-and-ascii-lowercase",
+]
 core = true
 
 [[ability]]
 id = "avatar.gravatar.params"
 upstream = "Avatar::toGravatar (query parameters)"
-status = "planned"
+status = "diverged"
+reason = "Query keys and values are percent-encoded (RFC 3986). PHP concatenates them raw, so a value with & or = can add or replace parameters. The standard Gravatar parameters give the same URL."
+tests = [
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::params_match_php",
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::reserved_characters_are_percent_encoded",
+]
 core = true
 
 # ------------------------------------------------------------------------------
@@ -291,7 +465,9 @@ core = true
 [[ability]]
 id = "avatar.config.driver"
 upstream = "config.php driver (IMAGE_DRIVER)"
-status = "planned"
+status = "diverged"
+reason = "The image driver (gd or imagick) is accepted in config and ignored: the port has one pure-Rust renderer with no C dependency."
+tests = ["crates/laravel-rust-avatar-core/tests/config.rs::base_config_defaults_match_php"]
 core = false
 
 [[ability]]
@@ -309,13 +485,24 @@ core = true
 [[ability]]
 id = "avatar.config.visual"
 upstream = "config.php visual defaults and palettes"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/config.rs::base_config_defaults_match_php",
+    "crates/laravel-rust-avatar-core/tests/config.rs::standalone_defaults_differ_from_the_published_config",
+    "crates/laravel-rust-avatar-core/tests/config.rs::config_deserializes_from_the_php_array",
+    "conformance/fixtures/config.json#config-base-defaults",
+]
 core = true
 
 [[ability]]
 id = "avatar.config.themes"
 upstream = "config.php theme and predefined themes"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/config.rs::builtin_themes_match_php",
+    "crates/laravel-rust-avatar-core/tests/config.rs::themes_keep_insertion_order_in_json",
+    "conformance/fixtures/config.json#config-base-defaults",
+]
 core = true
 
 [[ability]]
@@ -333,7 +520,9 @@ core = true
 [[ability]]
 id = "avatar.laravel.lumen"
 upstream = "Laravolt\\Avatar\\LumenServiceProvider"
-status = "planned"
+status = "diverged"
+reason = "Lumen is a PHP-only framework. The port has one provider for Laravel for Rust, which registers the same two bindings (avatar and its generator)."
+tests = ["crates/laravel-rust-avatar-core/tests/config.rs::lumen_provider_is_covered_by_the_single_provider"]
 core = false
 
 # ------------------------------------------------------------------------------
@@ -343,13 +532,20 @@ core = false
 [[ability]]
 id = "avatar.hd.config"
 upstream = "config-hd.php active HD and storage keys"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/config.rs::hd_config_defaults_match_php",
+    "crates/laravel-rust-avatar-core/tests/config.rs::hd_config_reads_the_php_array_and_skips_inert_keys",
+    "conformance/fixtures/config.json#config-hd-defaults",
+]
 core = false
 
 [[ability]]
 id = "avatar.hd.config-unused"
 upstream = "config-hd.php declared-only keys"
-status = "planned"
+status = "diverged"
+reason = "config-hd.php declares keys that no PHP code reads (hd.antialiasing, hd.dpi, export.format, filename_pattern, multiple_formats, progressive_jpeg, webp_lossless, performance.*, features.*, api.*, storage.auto_cleanup, cdn_url, metrics). The port accepts them in config and ignores them, as PHP does; they are inventoried here."
+tests = ["crates/laravel-rust-avatar-core/tests/config.rs::hd_config_reads_the_php_array_and_skips_inert_keys"]
 core = false
 
 [[ability]]
@@ -379,7 +575,12 @@ core = false
 [[ability]]
 id = "avatar.hd.placeholder"
 upstream = "HDAvatarResponse::toPlaceholder"
-status = "planned"
+status = "diverged"
+reason = "toPlaceholder returns a blurred PNG data URI without changing the avatar. PHP's calls toPng(), a method Intervention Image 4 removed, and throws an Error."
+tests = [
+    "crates/laravel-rust-avatar-core/tests/hd.rs::placeholder_is_a_blurred_copy_at_the_requested_size",
+    "conformance/fixtures/hd.json#hd-response-to-placeholder-v4-error",
+]
 core = false
 
 [[ability]]
@@ -397,7 +598,13 @@ core = false
 [[ability]]
 id = "avatar.export.image"
 upstream = "ImageExport::exportImage, options, formats, stats"
-status = "planned"
+status = "diverged"
+reason = "exportImage returns the encoded image instead of writing a file. Under Intervention Image 4, PHP's exportImage writes the file and then throws a TypeError because save() returns void. Formats, default options and size estimates match PHP."
+tests = [
+    "crates/laravel-rust-avatar-core/tests/hd.rs::export_image_returns_encoded_bytes",
+    "crates/laravel-rust-avatar-core/tests/hd.rs::export_options_and_stats_match_php",
+    "conformance/fixtures/hd.json#export-image-writes-then-type-error",
+]
 core = false
 
 [[ability]]
@@ -409,13 +616,23 @@ core = false
 [[ability]]
 id = "avatar.export.watermark"
 upstream = "ImageExport::exportWithWatermark"
-status = "planned"
+status = "diverged"
+reason = "The watermark stays on the image. PHP draws it and then rebuilds the avatar, which discards it. `opacity` is the real opacity: 0.7 by default, the same picture as PHP's `opacity` 0.3, which PHP passes to withTransparency()."
+tests = [
+    "crates/laravel-rust-avatar-core/tests/hd.rs::watermark_is_drawn_on_the_image",
+    "crates/laravel-rust-avatar-core/tests/hd.rs::watermark_positions_match_php",
+    "conformance/fixtures/hd.json#export-watermark-positions",
+]
 core = false
 
 [[ability]]
 id = "avatar.export.sprite-sheet"
 upstream = "ImageExport::exportSpriteSheet and HDAvatar::createSpriteSheet"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/hd.rs::sprite_sheet_matches_php_layout",
+    "conformance/fixtures/hd.json#export-sprite-sheet",
+]
 core = false
 
 [[ability]]

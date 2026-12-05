@@ -1,4 +1,9 @@
 //! `avatar.config.*`: PHP `config/config.php`, `config/config-hd.php` and the providers.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 

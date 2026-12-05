@@ -3,6 +3,11 @@
 //! GD/FreeType and `ab_glyph` rasterize the same glyphs differently, so raster fixtures compare
 //! decoded pixels: format, size, solid fill and border colors, transparency, and glyph bounds
 //! within a tolerance.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 

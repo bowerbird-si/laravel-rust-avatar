@@ -1,5 +1,10 @@
 //! `avatar.construct`, `avatar.create`, theme resolution, deterministic selection and the attribute
 //! setters and getters: PHP `Avatar`, `AttributeSetter`, and `AttributeGetter`.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration tests fail on invalid fixtures or setup"
+)]
 
 mod common;
 

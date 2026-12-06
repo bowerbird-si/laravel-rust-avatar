@@ -55,10 +55,9 @@ pub use crate::config::AvatarSettings;
 pub use crate::error::Error;
 #[cfg(feature = "hd")]
 pub use crate::hd::{
-    ApiResponse, AvatarData, AvatarExport, AvatarInfo, AvatarSummary, BorderInfo, CleanupReport,
-    Dimensions, EstimatedSize, ExportMetadata, FormatExport, HdAvatar, HdAvatarService, HealthReport,
-    HealthStatus, InfoConfiguration, OptimizationReport, ResponseMetadata, StorageStats, StoredFile,
-    Styling,
+    ApiResponse, AvatarData, AvatarExport, AvatarInfo, AvatarSummary, BorderInfo, CleanupReport, Dimensions,
+    ExportMetadata, FormatExport, HdAvatar, HdAvatarService, HealthReport, HealthStatus, InfoConfiguration,
+    OptimizationReport, Performance, ResponseMetadata, ResponsiveSizeInfo, StorageStats, StoredFile, Styling,
 };
 pub use crate::manager::{AvatarManager, CacheControl, ResponseOptions};
 pub use crate::provider::AvatarServiceProvider;
@@ -112,7 +111,7 @@ pub async fn svg(name: &str) -> laravel::Result<String> {
 /// Rendering failed, the cache store failed, or the same errors as [`create`].
 pub async fn base64(name: &str) -> laravel::Result<String> {
     let manager = manager().await?;
-    manager.to_base64(&manager.create(name)?).await
+    Ok(manager.to_base64(&manager.create(name)?).await?)
 }
 
 /// The Gravatar URL of `name`. PHP: `Avatar::create($name)->toGravatar()`.
@@ -130,7 +129,10 @@ pub async fn gravatar(name: &str) -> laravel::Result<String> {
 ///
 /// Rendering failed.
 pub async fn response(avatar: &Avatar, format: ImageFormat) -> laravel::Result<Response> {
-    manager().await?.to_response(avatar, &ResponseOptions::new(format)).await
+    Ok(manager()
+        .await?
+        .to_response(avatar, &ResponseOptions::new(format))
+        .await?)
 }
 
 /// The application's HD avatar service.

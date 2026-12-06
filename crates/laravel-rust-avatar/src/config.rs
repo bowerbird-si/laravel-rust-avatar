@@ -84,9 +84,18 @@ pub(crate) fn apply_php_env(config: &mut Config, env: &Env) {
         hd.font_size = f64::from(size);
     }
     for (name, format) in [
-        ("AVATAR_HD_PNG_QUALITY", laravel_rust_avatar_core::ImageFormat::Png),
-        ("AVATAR_HD_JPEG_QUALITY", laravel_rust_avatar_core::ImageFormat::Jpeg),
-        ("AVATAR_HD_WEBP_QUALITY", laravel_rust_avatar_core::ImageFormat::Webp),
+        (
+            "AVATAR_HD_PNG_QUALITY",
+            laravel_rust_avatar_core::ImageFormat::Png,
+        ),
+        (
+            "AVATAR_HD_JPEG_QUALITY",
+            laravel_rust_avatar_core::ImageFormat::Jpeg,
+        ),
+        (
+            "AVATAR_HD_WEBP_QUALITY",
+            laravel_rust_avatar_core::ImageFormat::Webp,
+        ),
     ] {
         if let Some(quality) = env.get::<u8>(name) {
             hd.quality.set(format, quality);

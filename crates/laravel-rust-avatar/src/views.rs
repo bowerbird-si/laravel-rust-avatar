@@ -2,12 +2,10 @@
 
 use std::sync::Arc;
 
-use laravel::view::minijinja::value::{Kwargs, Value};
+use laravel::view::minijinja::value::{Kwargs, Value, ValueKind};
 use laravel::view::minijinja::{Environment, Error as TemplateError, ErrorKind};
-use laravel_rust_avatar_core::{Avatar, AvatarFactory, Color, ImageFormat};
+use laravel_rust_avatar_core::{Avatar, AvatarFactory, BorderColor, Color, ImageFormat, Shape};
 use tokio::sync::Semaphore;
-
-use crate::error::Error;
 
 type SharedFactory = Arc<Result<AvatarFactory, String>>;
 
@@ -24,7 +22,7 @@ pub(crate) fn register(env: &mut Environment<'static>, factory: SharedFactory, r
     let svg_factory = Arc::clone(&factory);
     env.add_function(
         "avatar_svg",
-        move |name: String, options: Kwargs| -> Result<Value, TemplateError> {
+        move |name: Value, options: Kwargs| -> Result<Value, TemplateError> {
             let avatar = avatar(&svg_factory, name, &options)?;
             options.assert_all_used()?;
             Ok(Value::from_safe_string(avatar.to_svg()))
@@ -35,14 +33,13 @@ pub(crate) fn register(env: &mut Environment<'static>, factory: SharedFactory, r
     let base64_renders = Arc::clone(&renders);
     env.add_function(
         "avatar_base64",
-        move |name: String, options: Kwargs| -> Result<Value, TemplateError> {
+        move |name: Value, options: Kwargs| -> Result<Value, TemplateError> {
             let avatar = avatar(&base64_factory, name, &options)?;
             options.assert_all_used()?;
             // The permit lives until the image is drawn; a busy pool is a template error.
-            let permit = Arc::clone(&base64_renders)
-                .try_acquire()
+            let _permit = Arc::clone(&base64_renders)
+                .try_acquire_owned()
                 .map_err(|_| template("too many avatars are being rendered; try again shortly"))?;
-            let _permit = permit;
             let uri = avatar
                 .render()
                 .and_then(|image| image.to_data_uri(ImageFormat::Png))
@@ -54,7 +51,7 @@ pub(crate) fn register(env: &mut Environment<'static>, factory: SharedFactory, r
     let gravatar_factory = Arc::clone(&factory);
     env.add_function(
         "avatar_gravatar",
-        move |name: String, params: Kwargs| -> Result<Value, TemplateError> {
+        move |name: Value, params: Kwargs| -> Result<Value, TemplateError> {
             let avatar = avatar(&gravatar_factory, name, &params)?;
             params.assert_all_used()?;
             let mut pairs = Vec::new();
@@ -72,20 +69,30 @@ fn template(message: &str) -> TemplateError {
 }
 
 /// The avatar for a template call: `factory.create(name)` followed by the keyword options.
-fn avatar(factory: &SharedFactory, name: String, options: &Kwargs) -> Result<Avatar, TemplateError> {
-    let factory = factory
-        .as_ref()
-        .map_err(|message| template(&format!("the avatar settings are invalid: {message}")))?;
+fn avatar(factory: &SharedFactory, name: Value, options: &Kwargs) -> Result<Avatar, TemplateError> {
+    if name.is_undefined() || name.is_none() {
+        return Err(template("`name` is missing"));
+    }
+    let factory = match factory.as_ref() {
+        Ok(factory) => factory,
+        Err(message) => return Err(template(&format!("the avatar settings are invalid: {message}"))),
+    };
+    let name = name.as_str().map_or_else(|| name.to_string(), str::to_owned);
     let mut avatar = factory.create(name);
-    avatar.check_limits().map_err(|error| template(&error.to_string()))?;
+    avatar
+        .check_limits()
+        .map_err(|error| template(&error.to_string()))?;
 
     if let Some(width) = unsigned(options, "width")? {
         let height = unsigned(options, "height")?.unwrap_or(width);
         avatar = avatar.set_dimension(width, height);
     }
     if let Some(shape) = text(options, "shape")? {
-        avatar = avatar
-            .set_shape(shape.parse().map_err(|error: Error| template(&error.to_string()))?);
+        avatar = avatar.set_shape(
+            shape
+                .parse::<Shape>()
+                .map_err(|error| template(&error.to_string()))?,
+        );
     }
     if let Some(color) = text(options, "background")? {
         avatar = avatar.set_background(Color::parse(&color).map_err(|error| template(&error.to_string()))?);
@@ -94,13 +101,15 @@ fn avatar(factory: &SharedFactory, name: String, options: &Kwargs) -> Result<Ava
         avatar = avatar.set_foreground(Color::parse(&color).map_err(|error| template(&error.to_string()))?);
     }
     if let Some(size) = unsigned(options, "border_size")? {
-        avatar = avatar.set_border(size, avatar.border().color.clone());
+        let color = avatar.border().color.clone();
+        avatar = avatar.set_border(size, color);
     }
     if let Some(color) = text(options, "border_color")? {
         let color = color
-            .parse::<laravel_rust_avatar_core::BorderColor>()
-            .map_err(|error: laravel_rust_avatar_core::Error| template(&error.to_string()))?;
-        avatar = avatar.set_border(avatar.border().size, color);
+            .parse::<BorderColor>()
+            .map_err(|error| template(&error.to_string()))?;
+        let size = avatar.border().size;
+        avatar = avatar.set_border(size, color);
     }
     if let Some(radius) = unsigned(options, "border_radius")? {
         avatar = avatar.set_border_radius(radius);
@@ -123,7 +132,8 @@ fn avatar(factory: &SharedFactory, name: String, options: &Kwargs) -> Result<Ava
     Ok(avatar)
 }
 
-fn option<'a>(options: &'a Kwargs, name: &str) -> Result<Option<Value>, TemplateError> {
+/// The value of an option that was passed and is not `None`.
+fn option(options: &Kwargs, name: &str) -> Result<Option<Value>, TemplateError> {
     let value: Value = options.get(name)?;
     Ok((!value.is_undefined() && !value.is_none()).then_some(value))
 }
@@ -132,29 +142,33 @@ fn text(options: &Kwargs, name: &str) -> Result<Option<String>, TemplateError> {
     option(options, name)?.map_or(Ok(None), |value| {
         value
             .as_str()
-            .map(str::to_owned)
+            .map(|text| Some(text.to_owned()))
             .ok_or_else(|| template(&format!("`{name}` must be text")))
     })
 }
 
 fn number(options: &Kwargs, name: &str) -> Result<Option<f64>, TemplateError> {
     option(options, name)?.map_or(Ok(None), |value| {
-        value
-            .as_f64()
+        f64::try_from(value)
             .map(Some)
-            .ok_or_else(|| template(&format!("`{name}` must be a number")))
+            .map_err(|_| template(&format!("`{name}` must be a number")))
     })
 }
 
 fn unsigned(options: &Kwargs, name: &str) -> Result<Option<u32>, TemplateError> {
-    option(options, name)?
-        .map_or(Ok(None), |value| value.as_u64().and_then(|n| u32::try_from(n).ok()).map(Some).ok_or_else(|| template(&format!("`{name}` must be a whole number"))))
+    option(options, name)?.map_or(Ok(None), |value| {
+        value
+            .as_usize()
+            .and_then(|number| u32::try_from(number).ok())
+            .map(Some)
+            .ok_or_else(|| template(&format!("`{name}` must be a whole number")))
+    })
 }
 
 fn flag(options: &Kwargs, name: &str) -> Result<Option<bool>, TemplateError> {
     option(options, name)?.map_or(Ok(None), |value| {
-        value
-            .as_bool()
+        (value.kind() == ValueKind::Bool)
+            .then(|| value.is_true())
             .map(Some)
             .ok_or_else(|| template(&format!("`{name}` must be true or false")))
     })

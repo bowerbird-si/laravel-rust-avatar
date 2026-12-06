@@ -94,7 +94,9 @@ impl From<CoreError> for Error {
             CoreError::UnknownResponsiveSize(name) => Self::UnknownResponsiveSize(name),
             CoreError::NoFont => Self::NoFont,
             CoreError::Font(message) => Self::Font(message),
-            CoreError::LimitExceeded { limit, actual, max } => Self::LimitExceeded { limit, actual, max },
+            CoreError::LimitExceeded {
+                limit, actual, max, ..
+            } => Self::LimitExceeded { limit, actual, max },
             CoreError::Encode(message) => Self::Encode(message),
             CoreError::Io(error) => Self::Io(error.to_string()),
             other => Self::Render(other.to_string()),
@@ -109,6 +111,7 @@ impl Error {
     }
 
     /// The message for a storage failure.
+    #[cfg(feature = "hd")]
     pub(crate) fn storage(error: impl std::fmt::Display) -> Self {
         Self::Storage(error.to_string())
     }

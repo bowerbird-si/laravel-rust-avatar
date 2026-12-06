@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use laravel::http::{IntoResponse, Response};
+use laravel::http::Response;
 use laravel::storage::Disk;
 use laravel::stream::TryStreamExt;
 use laravel_rust_avatar_core::{
@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::error::Error;
-use crate::manager::{AvatarManager, ResponseOptions};
+use crate::manager::{AvatarManager, ResponseOptions, hex};
 
 /// How long a stored file's URL stays in the cache (PHP: seven days).
 const URL_CACHE_TTL: Duration = Duration::from_secs(7 * 86_400);
@@ -120,7 +120,7 @@ impl HdAvatarService {
         self.0.hd.responsive_size(name).map_err(Error::from)
     }
 
-    fn disk(&self) -> Result<Disk, Error> {
+    pub(crate) fn disk(&self) -> Result<Disk, Error> {
         match &self.storage().disk {
             Some(name) => laravel::storage::disk(name),
             None => laravel::storage::default_disk(),
@@ -131,16 +131,28 @@ impl HdAvatarService {
     fn check_batch(&self, count: usize) -> Result<(), Error> {
         let max = self.0.manager.config().limits.max_batch_size;
         if count > max {
-            return Err(Error::LimitExceeded { limit: Limit::BatchSize, actual: count as u64, max: max as u64 });
+            return Err(Error::LimitExceeded {
+                limit: Limit::BatchSize,
+                actual: count as u64,
+                max: max as u64,
+            });
         }
         Ok(())
     }
 
     /// Renders `avatar` with `options` and writes it to `path`.
-    async fn write(&self, disk: &Disk, avatar: &Avatar, path: &str, options: &ExportOptions) -> Result<StoredFile, Error> {
+    async fn write(
+        &self,
+        disk: &Disk,
+        avatar: &Avatar,
+        path: &str,
+        options: &ExportOptions,
+    ) -> Result<StoredFile, Error> {
         make_directory(disk, path).await?;
         let image = self.0.manager.encode(avatar, options).await?;
-        disk.put(path, image.bytes().to_vec()).await.map_err(Error::storage)?;
+        disk.put(path, image.bytes().to_vec())
+            .await
+            .map_err(Error::storage)?;
         Ok(StoredFile {
             path: path.to_owned(),
             format: image.format(),
@@ -156,7 +168,11 @@ impl HdAvatarService {
 
     /// The files under `directory` with their size and modification time.
     async fn entries(&self, disk: &Disk, directory: &str) -> Result<Vec<Entry>, Error> {
-        let paths: Vec<String> = disk.all_files(directory).try_collect().await.map_err(Error::storage)?;
+        let paths: Vec<String> = disk
+            .all_files(directory)
+            .try_collect()
+            .await
+            .map_err(Error::storage)?;
         let mut entries = Vec::with_capacity(paths.len());
         for path in paths {
             let size = disk.size(&path).await.map_err(Error::storage)?;
@@ -179,7 +195,9 @@ impl HdAvatarService {
         let hd = &self.0.hd;
         let mut avatar = self.0.manager.create(name)?;
         if hd.enabled {
-            avatar = avatar.set_dimension(hd.width, hd.height).set_font_size(hd.font_size);
+            avatar = avatar
+                .set_dimension(hd.width, hd.height)
+                .set_font_size(hd.font_size);
         }
         Ok(HdAvatar {
             service: self.clone(),
@@ -253,8 +271,16 @@ impl HdAvatarService {
         size: Option<&str>,
     ) -> Result<String, Error> {
         let size = size.unwrap_or("medium");
-        let avatar = sizes.get(size).map_or_else(|| avatar.clone(), |size| sized(avatar.clone(), size));
-        let path = format!("{}/{}_{}.{}", self.export_path(), avatar.content_hash(), size, format.extension());
+        let avatar = sizes
+            .get(size)
+            .map_or_else(|| avatar.clone(), |size| sized(avatar.clone(), size));
+        let path = format!(
+            "{}/{}_{}.{}",
+            self.export_path(),
+            avatar.content_hash(),
+            size,
+            format.extension()
+        );
         let disk = self.disk()?;
         if !disk.exists(&path).await.map_err(Error::storage)? {
             let options = ExportOptions::new(format);
@@ -281,7 +307,9 @@ impl HdAvatarService {
         let mut files = Vec::with_capacity(names.len());
         for name in names {
             let hd = self.create(*name)?;
-            let avatar = sizes.get(size).map_or_else(|| hd.avatar().clone(), |size| sized(hd.avatar().clone(), size));
+            let avatar = sizes
+                .get(size)
+                .map_or_else(|| hd.avatar().clone(), |size| sized(hd.avatar().clone(), size));
             files.push(self.export(&avatar, options).await?);
         }
         Ok(files)
@@ -302,7 +330,7 @@ impl HdAvatarService {
     ///
     /// Rendering failed.
     pub async fn to_placeholder(&self, avatar: &Avatar) -> Result<String, Error> {
-        self.0.manager.to_placeholder(avatar, 64, 64).await
+        self.0.manager.placeholder(avatar, 64, 64).await
     }
 
     /// Deletes the exported files under the export path that are older than `max_age`.
@@ -313,14 +341,10 @@ impl HdAvatarService {
     /// The disk could not be listed or written.
     pub async fn cleanup(&self, max_age: Duration) -> Result<CleanupReport, Error> {
         let disk = self.disk()?;
-        let cutoff = system_now() - max_age;
         let mut report = CleanupReport::default();
-        for entry in self.entries(&disk, self.export_path()).await? {
-            if entry.modified.is_some_and(|modified| modified < cutoff) {
-                disk.delete(&entry.path).await.map_err(Error::storage)?;
-                report.freed_bytes += entry.size;
-                report.old_files.push(entry.path);
-            }
+        if let Some(cutoff) = system_now().checked_sub(max_age) {
+            let entries = self.entries(&disk, self.export_path()).await?;
+            remove_older_than(&disk, &mut report, &entries, cutoff).await?;
         }
         Ok(report)
     }
@@ -335,13 +359,27 @@ impl HdAvatarService {
     /// # Errors
     ///
     /// Rendering or writing failed.
-    pub async fn store_optimized(&self, avatar: &Avatar, options: &ExportOptions) -> Result<StoredFile, Error> {
-        let now = laravel::now();
+    pub async fn store_optimized(
+        &self,
+        avatar: &Avatar,
+        options: &ExportOptions,
+    ) -> Result<StoredFile, Error> {
+        let prefix = format!("{}_", sanitize_storage_name(avatar.name()));
+        self.store_named(avatar, &prefix, options).await
+    }
+
+    /// Stores the avatar as `<directory>/<prefix><hash>_<date>.<ext>`.
+    async fn store_named(
+        &self,
+        avatar: &Avatar,
+        prefix: &str,
+        options: &ExportOptions,
+    ) -> Result<StoredFile, Error> {
         let filename = format!(
-            "{}_{}_{}.{}",
-            sanitize_storage_name(avatar.name()),
+            "{}{}_{}.{}",
+            prefix,
             avatar.content_hash(),
-            now.strftime("%Y-%m-%d"),
+            laravel::now().strftime("%Y-%m-%d"),
             options.format.extension()
         );
         let path = format!("{}/{}", self.storage().directory, filename);
@@ -382,7 +420,11 @@ impl HdAvatarService {
     /// # Errors
     ///
     /// Rendering or writing failed, the disk has no URL, or the cache store failed.
-    pub async fn cached_or_generate(&self, avatar: &Avatar, options: &ExportOptions) -> Result<String, Error> {
+    pub async fn cached_or_generate(
+        &self,
+        avatar: &Avatar,
+        options: &ExportOptions,
+    ) -> Result<String, Error> {
         let key = format!("avatar_url_{}", cache_key_digest(self.storage(), avatar, options));
         let repository = self.0.manager.repository()?;
         let cached: Option<CachedUrl> = repository
@@ -398,9 +440,16 @@ impl HdAvatarService {
         }
         let file = self.store_optimized(avatar, options).await?;
         let url = self.url(&disk, &file.path).await?;
-        let cached = CachedUrl { url: url.clone(), path: file.path };
+        let cached = CachedUrl {
+            url: url.clone(),
+            path: file.path,
+        };
         repository
-            .put(&key, serde_json::to_value(cached).map_err(|error| Error::cache(error))?, URL_CACHE_TTL)
+            .put(
+                &key,
+                serde_json::to_value(cached).map_err(Error::cache)?,
+                URL_CACHE_TTL,
+            )
             .await
             .map_err(Error::cache)?;
         Ok(url)
@@ -415,9 +464,14 @@ impl HdAvatarService {
     /// The disk could not be listed, read or written.
     pub async fn perform_cleanup(&self) -> Result<CleanupReport, Error> {
         let storage = self.storage();
-        let mut report = self.cleanup(Duration::from_secs(u64::from(storage.max_age_days) * 86_400)).await?;
-
         let disk = self.disk()?;
+        let mut report = CleanupReport::default();
+        let max_age = Duration::from_secs(u64::from(storage.max_age_days) * 86_400);
+        if let Some(cutoff) = system_now().checked_sub(max_age) {
+            let entries = self.entries(&disk, &storage.directory).await?;
+            remove_older_than(&disk, &mut report, &entries, cutoff).await?;
+        }
+
         let limit = u64::try_from(storage.max_storage_mb).unwrap_or(0) * 1024 * 1024;
         if storage.has_storage_limit() {
             let mut entries = self.entries(&disk, &storage.directory).await?;
@@ -425,7 +479,7 @@ impl HdAvatarService {
             if total > limit {
                 // Largest first; equal sizes by path, so the choice is the same every time.
                 entries.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.path.cmp(&b.path)));
-                let target = f64::from(total - limit) + QUOTA_TARGET * limit as f64;
+                let target = (total - limit) as f64 + QUOTA_TARGET * limit as f64;
                 let mut removed = 0.0;
                 for entry in entries {
                     if removed >= target {
@@ -442,8 +496,7 @@ impl HdAvatarService {
         let mut seen: HashMap<String, (String, Option<SystemTime>)> = HashMap::new();
         for entry in self.entries(&disk, &storage.directory).await? {
             let content = disk.get(&entry.path).await.map_err(Error::storage)?;
-            let digest = Sha256::digest(&content);
-            let hash: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+            let hash = hex(&Sha256::digest(&content));
             match seen.get(&hash).cloned() {
                 None => {
                     seen.insert(hash, (entry.path, entry.modified));
@@ -488,6 +541,8 @@ impl HdAvatarService {
             file_count: 0,
             total_size_bytes: 0,
             total_size_mb: 0.0,
+            average_file_size_kb: 0.0,
+            last_updated: String::new(),
             formats: BTreeMap::new(),
             storage_limit_mb: storage.max_storage_mb,
             usage_percentage: 0.0,
@@ -501,8 +556,14 @@ impl HdAvatarService {
             *stats.formats.entry(format).or_default() += 1;
         }
         stats.total_size_mb = round2(stats.total_size_bytes as f64 / MIB);
+        if stats.file_count > 0 {
+            stats.average_file_size_kb =
+                round2(stats.total_size_bytes as f64 / MIB * 1024.0 / stats.file_count as f64);
+        }
+        stats.last_updated = laravel::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string();
         if storage.has_storage_limit() {
-            stats.usage_percentage = round2(stats.total_size_bytes as f64 / (storage.max_storage_mb as f64 * MIB) * 100.0);
+            stats.usage_percentage =
+                round2(stats.total_size_bytes as f64 / (storage.max_storage_mb as f64 * MIB) * 100.0);
         }
         Ok(stats)
     }
@@ -516,14 +577,19 @@ impl HdAvatarService {
     /// # Errors
     ///
     /// Rendering or writing failed.
-    pub async fn create_and_export(&self, name: &str, options: &ExportOptions) -> Result<AvatarExport, Error> {
+    pub async fn create_and_export(
+        &self,
+        name: &str,
+        options: &ExportOptions,
+    ) -> Result<AvatarExport, Error> {
         let hd = self.create(name)?;
         let file = self.store_optimized(hd.avatar(), options).await?;
         let url = self.stored_url(&file).await?;
         let mut responsive_urls = BTreeMap::new();
         for (size, dimensions) in hd.sizes.iter() {
             let sized = sized(hd.avatar().clone(), dimensions);
-            let file = self.store_optimized(&sized, options).await?;
+            let prefix = format!("{}_{size}_", sanitize_storage_name(name));
+            let file = self.store_named(&sized, &prefix, options).await?;
             responsive_urls.insert(size.to_owned(), self.stored_url(&file).await?);
         }
         let avatar = hd.avatar();
@@ -606,7 +672,9 @@ impl HdAvatarService {
         make_directory(&disk, &path).await?;
         let image = self.0.manager.sprite_sheet(avatar, sheet).await?;
         let encoded = image.encode(options.format, Some(options.effective_quality()))?;
-        disk.put(&path, encoded.bytes().to_vec()).await.map_err(Error::storage)?;
+        disk.put(&path, encoded.bytes().to_vec())
+            .await
+            .map_err(Error::storage)?;
         Ok(StoredFile {
             path,
             format: encoded.format(),
@@ -627,7 +695,9 @@ impl HdAvatarService {
         let after = self.storage_stats().await?;
         let space_saved_bytes = before.total_size_bytes.saturating_sub(after.total_size_bytes);
         Ok(OptimizationReport {
-            files_removed: cleaned.old_files.len() + cleaned.large_files.len() + cleaned.duplicate_files.len(),
+            files_removed: cleaned.old_files.len()
+                + cleaned.large_files.len()
+                + cleaned.duplicate_files.len(),
             space_saved_bytes,
             space_saved_mb: round2(space_saved_bytes as f64 / MIB),
             optimization_percentage: round2(if before.total_size_bytes == 0 {
@@ -656,10 +726,17 @@ impl HdAvatarService {
     ) -> Result<ApiResponse, Error> {
         let hd = self.create(name)?;
         let size = size.unwrap_or("medium");
-        let avatar = hd.sizes.get(size).map_or_else(|| hd.avatar().clone(), |size| sized(hd.avatar().clone(), size));
+        let avatar = hd
+            .sizes
+            .get(size)
+            .map_or_else(|| hd.avatar().clone(), |size| sized(hd.avatar().clone(), size));
         let mut responsive_urls = BTreeMap::new();
         for (name, _) in hd.sizes.iter() {
-            responsive_urls.insert(name.to_owned(), self.cached_url(&avatar, &hd.sizes, options.format, Some(name)).await?);
+            responsive_urls.insert(
+                name.to_owned(),
+                self.cached_url(&avatar, &hd.sizes, options.format, Some(name))
+                    .await?,
+            );
         }
         Ok(ApiResponse {
             success: true,
@@ -674,9 +751,15 @@ impl HdAvatarService {
                 metadata: ResponseMetadata {
                     size: size.to_owned(),
                     format: options.format,
-                    dimensions: Dimensions { width: avatar.width(), height: avatar.height() },
+                    dimensions: Dimensions {
+                        width: avatar.width(),
+                        height: avatar.height(),
+                    },
                     hash: avatar.content_hash(),
-                    cache_key: format!("avatar_url_{}", cache_key_digest(self.storage(), &avatar, options)),
+                    cache_key: format!(
+                        "avatar_url_{}",
+                        cache_key_digest(self.storage(), &avatar, options)
+                    ),
                 },
             },
             timestamp: laravel::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
@@ -694,7 +777,9 @@ impl HdAvatarService {
         let stats = self.storage_stats().await;
         checks.insert(
             "within_storage_limits".to_owned(),
-            stats.as_ref().is_ok_and(|stats| stats.usage_percentage < QUOTA_WARNING * 100.0),
+            stats
+                .as_ref()
+                .is_ok_and(|stats| stats.usage_percentage < QUOTA_WARNING * 100.0),
         );
         checks.insert("export_formats_supported".to_owned(), ImageFormat::ALL.len() >= 3);
 
@@ -710,15 +795,23 @@ impl HdAvatarService {
         if let Ok(stats) = &stats
             && stats.file_count > 10_000
         {
-            warnings.push(format!("{} files in the storage directory; cleanup recommended", stats.file_count));
+            warnings.push(format!(
+                "{} files in the storage directory; cleanup recommended",
+                stats.file_count
+            ));
         }
         let failed = checks.values().filter(|check| !**check).count();
         let status = match failed {
             0 => HealthStatus::Healthy,
-            1 => HealthStatus::Degraded,
+            1 | 2 => HealthStatus::Degraded,
             _ => HealthStatus::Unhealthy,
         };
-        HealthReport { status, checks, warnings, statistics: stats.ok() }
+        HealthReport {
+            status,
+            checks,
+            warnings,
+            statistics: stats.ok(),
+        }
     }
 
     async fn storage_accessible(&self) -> bool {
@@ -738,7 +831,10 @@ impl HdAvatarService {
         };
         let key = "avatar_health_check";
         repository.put(key, "ok", URL_CACHE_TTL).await.is_ok()
-            && repository.get::<String>(key).await.is_ok_and(|value| value.as_deref() == Some("ok"))
+            && repository
+                .get::<String>(key)
+                .await
+                .is_ok_and(|value| value.as_deref() == Some("ok"))
             && repository.forget(key).await.is_ok()
     }
 }
@@ -762,7 +858,6 @@ impl HdAvatar {
     }
 
     /// The same HD avatar around another avatar.
-    #[must_use]
     pub fn with_avatar(mut self, avatar: Avatar) -> Self {
         self.avatar = avatar;
         self
@@ -776,21 +871,18 @@ impl HdAvatar {
 
     /// Turns HD mode on or off. PHP: `setHDMode()`, which only changes the flag: the dimensions
     /// the constructor applied stay.
-    #[must_use]
     pub fn set_hd_mode(mut self, enabled: bool) -> Self {
         self.hd.enabled = enabled;
         self
     }
 
     /// Sets the quality used for `format`. PHP: `setQuality()`.
-    #[must_use]
     pub fn set_quality(mut self, format: ImageFormat, quality: u8) -> Self {
         self.hd.quality.set(format, quality);
         self
     }
 
     /// Adds or replaces a responsive size. PHP: `setResponsiveSize()`.
-    #[must_use]
     pub fn set_responsive_size(mut self, name: impl Into<String>, size: ResponsiveSize) -> Self {
         self.sizes.insert(name, size);
         self
@@ -834,7 +926,9 @@ impl HdAvatar {
     /// Rendering or writing failed.
     pub async fn export_responsive(&self, format: ImageFormat) -> Result<Vec<StoredFile>, Error> {
         let options = ExportOptions::new(format).quality(self.hd.quality.get(format));
-        self.service.export_responsive(&self.avatar, &self.sizes, &options).await
+        self.service
+            .export_responsive(&self.avatar, &self.sizes, &options)
+            .await
     }
 
     /// The files `export` and `export_multiple` wrote. PHP: `getExportedFiles()`.
@@ -854,7 +948,9 @@ impl HdAvatar {
     ///
     /// Rendering or writing failed, or the disk has no URL.
     pub async fn cached_url(&self, format: ImageFormat, size: Option<&str>) -> Result<String, Error> {
-        self.service.cached_url(&self.avatar, &self.sizes, format, size).await
+        self.service
+            .cached_url(&self.avatar, &self.sizes, format, size)
+            .await
     }
 
     /// An image response for this avatar.
@@ -882,7 +978,10 @@ impl HdAvatar {
         AvatarInfo {
             name: avatar.name().to_owned(),
             initials: avatar.initials().to_owned(),
-            dimensions: Dimensions { width: avatar.width(), height: avatar.height() },
+            dimensions: Dimensions {
+                width: avatar.width(),
+                height: avatar.height(),
+            },
             styling: Styling {
                 background: avatar.background().as_str().to_owned(),
                 foreground: avatar.foreground().as_str().to_owned(),
@@ -896,16 +995,32 @@ impl HdAvatar {
             },
             configuration: InfoConfiguration {
                 hd_enabled: self.hd.enabled,
-                responsive_sizes: self.sizes.names().map(str::to_owned).collect(),
+                responsive_sizes: self
+                    .sizes
+                    .iter()
+                    .map(|(name, size)| {
+                        (
+                            name.to_owned(),
+                            ResponsiveSizeInfo {
+                                width: size.width,
+                                height: size.effective_height(),
+                                font_size: size.effective_font_size(),
+                            },
+                        )
+                    })
+                    .collect(),
                 export_path: self.hd.export_path.clone(),
             },
-            cache_enabled: avatar.config().cache.enabled,
+            performance: Performance {
+                cache_enabled: avatar.config().cache.enabled,
+                storage_disk: disk_name(self.service.storage()),
+            },
             hash: avatar.content_hash(),
-            estimated_bytes: avatar
+            estimated_file_sizes: avatar
                 .export_stats()
                 .estimated_bytes
                 .into_iter()
-                .map(|(format, bytes)| EstimatedSize { format, bytes })
+                .map(|(format, bytes)| (format.extension().to_owned(), bytes))
                 .collect(),
         }
     }
@@ -921,6 +1036,23 @@ fn sized(mut avatar: Avatar, size: ResponsiveSize) -> Avatar {
 async fn make_directory(disk: &Disk, path: &str) -> Result<(), Error> {
     if let Some((directory, _)) = path.split_once('/') {
         disk.make_directory(directory).await.map_err(Error::storage)?;
+    }
+    Ok(())
+}
+
+/// Deletes the files modified before `cutoff` and adds them to `report`.
+async fn remove_older_than(
+    disk: &Disk,
+    report: &mut CleanupReport,
+    entries: &[Entry],
+    cutoff: SystemTime,
+) -> Result<(), Error> {
+    for entry in entries {
+        if entry.modified.is_some_and(|modified| modified < cutoff) {
+            disk.delete(&entry.path).await.map_err(Error::storage)?;
+            report.freed_bytes += entry.size;
+            report.old_files.push(entry.path.clone());
+        }
     }
     Ok(())
 }
@@ -957,10 +1089,6 @@ fn cache_key_digest(storage: &StorageConfig, avatar: &Avatar, options: &ExportOp
         storage.directory,
     );
     hex(&Sha256::digest(payload.as_bytes()))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 struct Entry {
@@ -1000,6 +1128,10 @@ pub struct StorageStats {
     pub total_size_bytes: u64,
     /// Their total size in MiB, rounded to two decimals.
     pub total_size_mb: f64,
+    /// Their average size in KiB, rounded to two decimals (`0.0` without files).
+    pub average_file_size_kb: f64,
+    /// When the files were counted, as `YYYY-MM-DDTHH:MM:SSZ`.
+    pub last_updated: String,
     /// How many files there are per file extension.
     pub formats: BTreeMap<String, usize>,
     /// The storage quota in MiB; `0` or less is unlimited.
@@ -1146,12 +1278,13 @@ pub struct AvatarInfo {
     pub styling: Styling,
     /// HD mode, the responsive sizes and the export path.
     pub configuration: InfoConfiguration,
-    /// Whether base64 images are cached.
-    pub cache_enabled: bool,
+    /// Whether base64 images are cached, and the disk files are stored on.
+    pub performance: Performance,
     /// The content hash of the avatar.
     pub hash: String,
-    /// PHP's estimate of the file size per format: pixels times 3.5, 0.5 and 0.4.
-    pub estimated_bytes: Vec<EstimatedSize>,
+    /// PHP's estimate of the file size per format, keyed by file extension: pixels times 3.5,
+    /// 0.5 and 0.4.
+    pub estimated_file_sizes: BTreeMap<String, u64>,
 }
 
 /// The colors, font size, shape and border of an avatar.
@@ -1183,25 +1316,37 @@ pub struct BorderInfo {
 }
 
 /// HD mode, the responsive sizes and the export path.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct InfoConfiguration {
     /// Whether HD mode is on.
     pub hd_enabled: bool,
-    /// The names of the responsive sizes.
-    pub responsive_sizes: Vec<String>,
+    /// The responsive sizes, by name, with the height and font size an avatar gets.
+    pub responsive_sizes: BTreeMap<String, ResponsiveSizeInfo>,
     /// The directory exports go to.
     pub export_path: String,
 }
 
-/// PHP's estimate of a file size.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+/// A responsive size as it is applied: the configured or computed height and font size.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[non_exhaustive]
-pub struct EstimatedSize {
-    /// The image format.
-    pub format: ImageFormat,
-    /// The estimated size in bytes.
-    pub bytes: u64,
+pub struct ResponsiveSizeInfo {
+    /// The width in pixels.
+    pub width: u32,
+    /// The height in pixels.
+    pub height: u32,
+    /// The font size.
+    pub font_size: f64,
+}
+
+/// PHP's `performance` block: what the avatar's environment caches and stores.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Performance {
+    /// Whether base64 images are cached.
+    pub cache_enabled: bool,
+    /// The name of the storage disk (`default` for the application's default disk).
+    pub storage_disk: String,
 }
 
 /// The result of the health check.
@@ -1225,8 +1370,8 @@ pub struct HealthReport {
 pub enum HealthStatus {
     /// Every check passed.
     Healthy,
-    /// One check failed.
+    /// One or two checks failed.
     Degraded,
-    /// More than one check failed.
+    /// More than two checks failed.
     Unhealthy,
 }

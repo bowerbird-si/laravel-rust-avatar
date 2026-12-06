@@ -7,13 +7,12 @@ use std::time::Duration;
 use laravel::cache::Repository;
 use laravel::http::{IntoResponse, Response};
 use laravel_rust_avatar_core::{
-    Avatar, AvatarConfig, AvatarFactory, EncodedImage, ExportOptions, ImageFormat, RenderedImage,
-    SpriteSheet,
+    Avatar, AvatarConfig, AvatarFactory, EncodedImage, ExportOptions, ImageFormat, RenderedImage, SpriteSheet,
 };
 use sha2::{Digest, Sha256};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
-use crate::config::{AvatarSettings, render_permits};
+use crate::config::render_permits;
 use crate::error::Error;
 
 /// How long a caller waits for a render permit before the manager answers that it is busy.
@@ -41,14 +40,28 @@ impl std::fmt::Debug for AvatarManager {
 }
 
 impl AvatarManager {
-    /// A manager for `factory` that renders [`render_permits`] avatars at once and caches in the
-    /// store `settings.cache_store` names (the default store when it is `None`).
+    /// A manager for `factory` that caches in the store `cache_store` names (the application's
+    /// default store when it is `None`) and rasterizes at most `max_renders` avatars at once
+    /// (`0`: one per processor).
     #[must_use]
-    pub fn new(factory: AvatarFactory, settings: &AvatarSettings) -> Self {
+    pub fn new(factory: AvatarFactory, cache_store: Option<String>, max_renders: usize) -> Self {
+        Self::with_permits(
+            factory,
+            cache_store,
+            Arc::new(Semaphore::new(render_permits(max_renders))),
+        )
+    }
+
+    /// A manager that shares its render permits with the template functions.
+    pub(crate) fn with_permits(
+        factory: AvatarFactory,
+        cache_store: Option<String>,
+        renders: Arc<Semaphore>,
+    ) -> Self {
         Self {
             factory,
-            cache_store: settings.cache_store.clone(),
-            renders: Arc::new(Semaphore::new(render_permits(settings.max_renders))),
+            cache_store,
+            renders,
         }
     }
 
@@ -163,7 +176,11 @@ impl AvatarManager {
     }
 
     async fn cached(repository: &Repository, key: &str) -> Result<Option<String>, Error> {
-        match repository.get::<serde_json::Value>(key).await.map_err(Error::cache)? {
+        match repository
+            .get::<serde_json::Value>(key)
+            .await
+            .map_err(Error::cache)?
+        {
             Some(serde_json::Value::String(cached)) if !cached.is_empty() => Ok(Some(cached)),
             _ => Ok(None),
         }
@@ -204,7 +221,8 @@ impl AvatarManager {
     /// The same errors as [`AvatarManager::render`].
     pub async fn placeholder(&self, avatar: &Avatar, width: u32, height: u32) -> Result<String, Error> {
         let avatar = avatar.clone();
-        self.offload(move || avatar.to_placeholder_sized(width, height)).await
+        self.offload(move || avatar.to_placeholder_sized(width, height))
+            .await
     }
 }
 
@@ -309,26 +327,40 @@ impl ResponseOptions {
 
     /// The response for `image` at `now`: the bytes with `Content-Type`, `Cache-Control`,
     /// `Expires`, `Last-Modified` and a quoted `ETag` of the bytes.
-    #[must_use]
     pub fn respond(self, image: &EncodedImage, now: laravel::time::ZonedDateTime) -> Response {
-        let etag = format!("\"{:x}\"", Sha256::digest(image.bytes()));
+        let etag = format!("\"{}\"", hex(&Sha256::digest(image.bytes())));
         let mut headers = vec![
             ("content-type".to_owned(), image.content_type().to_owned()),
             ("cache-control".to_owned(), self.cache_control.header()),
-            ("last-modified".to_owned(), http_date(now)),
+            ("last-modified".to_owned(), http_date(&now)),
             ("etag".to_owned(), etag),
         ];
         if let Some(max_age) = self.cache_control.max_age() {
             let seconds = i64::try_from(max_age.as_secs()).unwrap_or(i64::from(i32::MAX));
-            let expires = laravel::time::Timestamp::from_second(now.timestamp().as_second().saturating_add(seconds))
-                .unwrap_or(now.timestamp());
-            headers.push(("expires".to_owned(), http_date(expires.to_zoned_datetime(laravel::time::tz::TimeZone::UTC))));
+            let expires =
+                laravel::time::Timestamp::from_second(now.timestamp().as_second().saturating_add(seconds))
+                    .unwrap_or(now.timestamp());
+            headers.push((
+                "expires".to_owned(),
+                http_date(&expires.to_zoned_datetime(laravel::time::tz::TimeZone::UTC)),
+            ));
         }
         image.bytes().to_vec().with_headers(headers)
     }
 }
 
+/// Lower-case hexadecimal.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &byte in bytes {
+        out.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        out.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
+    }
+    out
+}
+
 /// `Sun, 06 Nov 1994 08:49:37 GMT`, the format of HTTP dates.
-fn http_date(instant: laravel::time::ZonedDateTime) -> String {
+fn http_date(instant: &laravel::time::ZonedDateTime) -> String {
     instant.strftime("%a, %d %b %Y %H:%M:%S GMT").to_string()
 }

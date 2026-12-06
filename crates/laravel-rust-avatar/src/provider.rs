@@ -6,10 +6,11 @@ use laravel::config::{Config, Env};
 use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 use laravel_rust_avatar_core::{AvatarFactory, InitialsGenerator};
+use tokio::sync::Semaphore;
 
-use crate::config::AvatarSettings;
+use crate::config::{AvatarSettings, render_permits};
+#[cfg(feature = "hd")]
 use crate::hd::HdAvatarService;
-use crate::config::render_permits;
 use crate::manager::AvatarManager;
 
 /// Registers the avatar settings, the [`AvatarManager`], the [`HdAvatarService`] (feature `hd`)
@@ -23,15 +24,9 @@ use crate::manager::AvatarManager;
 /// providers.add(AvatarServiceProvider::new());
 /// # });
 /// ```
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct AvatarServiceProvider {
     generator: Option<Arc<dyn InitialsGenerator>>,
-}
-
-impl Default for AvatarServiceProvider {
-    fn default() -> Self {
-        Self { generator: None }
-    }
 }
 
 impl std::fmt::Debug for AvatarServiceProvider {
@@ -76,15 +71,20 @@ impl ServiceProvider for AvatarServiceProvider {
             *built = built.clone().with_generator(Arc::clone(generator));
         }
         let factory = Arc::new(factory.map_err(|error| error.to_string()));
+        // One pool of render permits for the manager and for the template functions.
+        let renders = Arc::new(Semaphore::new(render_permits(settings.max_renders)));
+        #[cfg(feature = "minijinja")]
+        let for_views = Arc::clone(&renders);
 
         let for_manager = Arc::clone(&factory);
-        let manager_settings = settings.clone();
+        let cache_store = settings.cache_store.clone();
         app.singleton(move |_app: Container| {
             let factory = Arc::clone(&for_manager);
-            let settings = manager_settings.clone();
+            let renders = Arc::clone(&renders);
+            let cache_store = cache_store.clone();
             async move {
                 match factory.as_ref() {
-                    Ok(factory) => Ok(AvatarManager::new(factory.clone(), &settings)),
+                    Ok(factory) => Ok(AvatarManager::with_permits(factory.clone(), cache_store, renders)),
                     Err(message) => Err(laravel::abort_with(
                         500,
                         format!("the avatar settings are invalid: {message}"),
@@ -94,57 +94,60 @@ impl ServiceProvider for AvatarServiceProvider {
         });
 
         #[cfg(feature = "hd")]
-        app.singleton(move |app: Container| {
+        {
             let hd = settings.hd.clone();
-            async move {
-                let manager: Arc<AvatarManager> = app.resolve::<AvatarManager>().await?.into();
-                Ok(HdAvatarService::new(manager.as_ref().clone(), hd))
-            }
-        });
+            app.singleton(move |app: Container| {
+                let hd = hd.clone();
+                async move {
+                    let manager = app.resolve::<AvatarManager>().await?;
+                    Ok(HdAvatarService::new(Arc::unwrap_or_clone(manager), hd))
+                }
+            });
+        }
 
         #[cfg(feature = "minijinja")]
         {
-            let renders = Arc::new(tokio::sync::Semaphore::new(render_permits(settings.max_renders)));
             let factory = Arc::clone(&factory);
-            app.views().minijinja(move |env| crate::views::register(env, Arc::clone(&factory), Arc::clone(&renders)));
+            app.views().minijinja(move |env| {
+                crate::views::register(env, Arc::clone(&factory), Arc::clone(&for_views))
+            });
         }
     }
 
     async fn boot(&self, app: &Container) -> laravel::Result<()> {
-        let manager: Arc<AvatarManager> = app.resolve::<AvatarManager>().await?.into();
-        if let Some(name) = &manager.cache_store_name() {
+        let manager = app.resolve::<AvatarManager>().await?;
+        if let Some(name) = manager.cache_store_name() {
             laravel::cache::store(name)?;
         }
 
         #[cfg(feature = "hd")]
         {
-            let service: Arc<HdAvatarService> = app.resolve::<HdAvatarService>().await?.into();
-            check_export_path(service.export_path())?;
-            let storage = service.storage();
-            check_directory(&storage.directory)?;
-            service.disk().map(|_| ()).map_err(|error| laravel::abort_with(500, error.to_string()))?;
+            let service = app.resolve::<HdAvatarService>().await?;
+            check_directory("export path", service.export_path())?;
+            check_directory("storage directory", &service.storage().directory)?;
+            service
+                .disk()
+                .map(|_| ())
+                .map_err(|error| laravel::abort_with(500, error.to_string()))?;
         }
         Ok(())
     }
 }
 
-/// The export path must be a relative path inside the disk: cleanup lists everything under it.
+/// A directory that cleanup lists must be a relative path inside the disk.
 #[cfg(feature = "hd")]
-fn check_export_path(path: &str) -> laravel::Result<()> {
-    check_directory(path)
-}
-
-#[cfg(feature = "hd")]
-fn check_directory(path: &str) -> laravel::Result<()> {
-    let invalid = path.is_empty()
-        || path.starts_with('/')
-        || path.contains('\\')
-        || path.split('/').any(|segment| segment.is_empty() || segment == ".." || segment == ".");
-    if invalid {
-        return Err(laravel::abort_with(
-            500,
-            format!("the avatar storage directory `{path}` must be a relative path without `..`"),
-        ));
+fn check_directory(what: &str, path: &str) -> laravel::Result<()> {
+    let inside = !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains('\\')
+        && !path
+            .split('/')
+            .any(|segment| segment.is_empty() || segment == "." || segment == "..");
+    if inside {
+        return Ok(());
     }
-    Ok(())
+    Err(laravel::abort_with(
+        500,
+        format!("the avatar {what} `{path}` must be a relative path without `.` or `..` segments"),
+    ))
 }

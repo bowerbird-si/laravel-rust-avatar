@@ -74,6 +74,12 @@ where
     }
 }
 
+impl InitialsGenerator for std::sync::Arc<dyn InitialsGenerator> {
+    fn make(&self, name: &str, options: &InitialsOptions) -> String {
+        (**self).make(name, options)
+    }
+}
+
 /// Uppercasing mode for [`DefaultGenerator`].
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

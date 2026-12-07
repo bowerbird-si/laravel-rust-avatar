@@ -1,10 +1,10 @@
 [package]
 name = "laravel-rust-avatar"
-description = "Rust port of laravolt/avatar: initials-based avatar generator (SVG, PNG, JPEG, WebP, base64, Gravatar, themes, and HD storage export). Community package, not affiliated with Laravel."
+description = "Rust port of laravolt/avatar: initials avatars for Laravel for Rust with byte-identical SVG, PNG, JPEG, WebP, base64, Gravatar, themes, cached rendering and HD file export. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-avatar"
 readme = "README.md"
-keywords = ["laravel", "avatar", "laravolt"]
-categories = ["web-programming"]
+keywords = ["laravel", "avatar", "laravolt", "initials", "gravatar"]
+categories = ["web-programming", "multimedia::images"]
 include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
@@ -14,7 +14,29 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 
+[features]
+default = ["bundled-fonts", "minijinja", "hd"]
+## Embeds Open Sans Bold (Apache-2.0) as the default raster rendering font (~219 KiB).
+bundled-fonts = ["laravel-rust-avatar-core/bundled-fonts"]
+## Registers `avatar_svg`, `avatar_base64` and `avatar_gravatar` in the framework's MiniJinja engine.
+minijinja = ["laravel-rust/minijinja"]
+## `HdAvatarService` and `HdAvatar`: file export, responsive sizes, cached URLs and storage cleanup
+## on a filesystem disk.
+hd = []
+
 [dependencies]
+laravel-rust.workspace = true
+laravel-rust-avatar-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+laravel-rust = { workspace = true, features = ["minijinja"] }
+tempfile = "3"
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
 
 [lints]
 workspace = true

@@ -2,7 +2,7 @@
 
 Initials-based avatar generator (SVG, PNG, JPEG, WebP, base64, Gravatar, themes, and HD storage export).
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/f511c069afdf3e765eaa38113a3fc894869b9dc9/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/046431d9881ecb6df5c1f49927120ac78da2af93/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 

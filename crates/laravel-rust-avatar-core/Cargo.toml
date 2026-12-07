@@ -5,11 +5,12 @@ documentation = "https://docs.rs/laravel-rust-avatar-core"
 readme = "README.md"
 keywords = ["laravel", "avatar", "laravolt", "svg", "gravatar"]
 categories = ["multimedia::images", "web-programming"]
-include = ["src/**", "assets/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+include = ["src/**", "assets/**", "LICENSES/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# The code is MIT; the bundled Open Sans Bold font is Apache-2.0 (NOTICE and LICENSES/).
+license = "MIT AND Apache-2.0"
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true

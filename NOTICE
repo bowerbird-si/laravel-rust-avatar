@@ -31,8 +31,8 @@ THE SOFTWARE.
 ------------------------------------------------------------------------
 Open Sans Bold (OpenSans-Bold.ttf, v1.10)
 Source: Google Fonts / Ascender Corporation
-License: Apache License, Version 2.0
-Full license text: crates/laravel-rust-avatar-core/assets/fonts/LICENSE-OpenSans.txt
+License: Apache-2.0 (SPDX). The crate's code is MIT; this licence covers the font.
+Full licence text: crates/laravel-rust-avatar-core/LICENSES/Apache-2.0.txt
 ------------------------------------------------------------------------
 
 Digitized data copyright (c) 2010-2011, Google Corporation.

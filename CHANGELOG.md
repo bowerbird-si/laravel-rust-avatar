@@ -8,4 +8,22 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ### Added
 
-- The package scaffold.
+- `laravel-rust-avatar-core`, the framework-free half: initials, themes, byte-identical SVG,
+  PNG, JPEG and WebP rendering, base64 data URIs, Gravatar URLs, watermarks, sprite sheets and the
+  HD helpers of laravolt/avatar 8.0.2. A conformance suite compares it with 146 fixtures that PHP
+  generated.
+- `AvatarServiceProvider`, which registers the package settings, one `AvatarManager` per
+  application, `HdAvatarService` (feature `hd`) and the MiniJinja functions `avatar_svg`,
+  `avatar_base64` and `avatar_gravatar` (feature `minijinja`).
+- `AvatarManager`: cached base64 images, rendering on the blocking thread pool with a bound on how
+  many images are drawn at once, image responses with PHP's cache headers, and placeholders.
+- `HdAvatarService` and `HdAvatar`: file export, responsive sizes, cached URLs, storage statistics,
+  cleanup by age, quota and duplicates, an API payload and a health check.
+- The helper functions `create`, `svg`, `base64`, `gravatar`, `response` and `hd`.
+- PHP's environment variables keep their names. `AVATAR_CACHE_STORE` and `AVATAR_MAX_RENDERS` are
+  the port's own.
+
+### Changed
+
+- `laravel-rust-avatar-core` declares `license = "MIT AND Apache-2.0"`: its code is MIT and the
+  bundled Open Sans Bold font is Apache-2.0, with the licence text in `LICENSES/Apache-2.0.txt`.

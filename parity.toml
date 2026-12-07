@@ -31,12 +31,13 @@ count = 146
 source = "self"
 
 [parity]
-level = "partial"
-verified = 2026-12-05
+level = "full"
+verified = 2026-12-06
 
 # Test paths are relative to the repository root:
 #   crates/laravel-rust-avatar-core/tests/<suite>.rs::<test>   the core crate's conformance suites
 #   crates/laravel-rust-avatar-core/src/initials/mod.rs::<test> the transliteration table (crate-private)
+#   crates/laravel-rust-avatar/tests/<area>.rs::<test>         the Laravel adapter, one test per PHP scenario
 #   conformance/fixtures/<suite>.json#<case-id>               the PHP outcome that is compared
 
 # ------------------------------------------------------------------------------
@@ -398,7 +399,15 @@ core = true
 [[ability]]
 id = "avatar.raster.base64"
 upstream = "Avatar::toBase64 (with caching)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/manager.rs::base64_images_are_cached_under_the_avatar_key_for_the_configured_duration",
+    "crates/laravel-rust-avatar/tests/manager.rs::every_avatar_has_its_own_cache_key",
+    "crates/laravel-rust-avatar/tests/manager.rs::a_cached_value_that_is_not_a_string_is_replaced",
+    "conformance/fixtures/raster.json#raster-cache-hit-and-miss",
+    "conformance/fixtures/raster.json#raster-cache-distinct-keys-issue-182",
+    "conformance/fixtures/raster.json#raster-cache-incomplete-class-recovery",
+]
 core = true
 
 [[ability]]
@@ -473,13 +482,21 @@ core = false
 [[ability]]
 id = "avatar.config.cache"
 upstream = "config.php cache.{enabled,key_prefix,duration}"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/manager.rs::a_disabled_cache_is_never_read_or_written",
+    "crates/laravel-rust-avatar/tests/manager.rs::a_zero_duration_removes_the_key_instead_of_storing_it",
+    "crates/laravel-rust-avatar/tests/provider.rs::php_environment_variables_reach_the_settings",
+    "conformance/fixtures/raster.json#raster-cache-disabled-and-duration",
+]
 core = true
 
 [[ability]]
 id = "avatar.config.generator"
 upstream = "config.php generator"
-status = "planned"
+status = "diverged"
+reason = "PHP reads a generator class name from the config and instantiates it. The port takes the generator in code: `AvatarServiceProvider::new().generator(...)` with any `InitialsGenerator`, or `AvatarFactory::with_generator` without the framework."
+tests = ["crates/laravel-rust-avatar/tests/provider.rs::a_custom_generator_draws_the_initials"]
 core = true
 
 [[ability]]
@@ -490,6 +507,7 @@ tests = [
     "crates/laravel-rust-avatar-core/tests/config.rs::base_config_defaults_match_php",
     "crates/laravel-rust-avatar-core/tests/config.rs::standalone_defaults_differ_from_the_published_config",
     "crates/laravel-rust-avatar-core/tests/config.rs::config_deserializes_from_the_php_array",
+    "crates/laravel-rust-avatar/tests/provider.rs::the_manager_follows_the_settings",
     "conformance/fixtures/config.json#config-base-defaults",
 ]
 core = true
@@ -508,13 +526,22 @@ core = true
 [[ability]]
 id = "avatar.laravel.provider"
 upstream = "Laravolt\\Avatar\\ServiceProvider"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/provider.rs::settings_default_to_the_published_php_config",
+    "crates/laravel-rust-avatar/tests/provider.rs::the_manager_follows_the_settings",
+    "crates/laravel-rust-avatar/tests/provider.rs::an_unknown_cache_store_stops_the_application",
+]
 core = true
 
 [[ability]]
 id = "avatar.laravel.facade"
 upstream = "Laravolt\\Avatar\\Facade"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/manager.rs::helper_functions_use_the_application_manager",
+    "crates/laravel-rust-avatar/tests/provider.rs::helpers_need_a_registered_provider",
+]
 core = true
 
 [[ability]]
@@ -536,6 +563,7 @@ status = "covered"
 tests = [
     "crates/laravel-rust-avatar-core/tests/config.rs::hd_config_defaults_match_php",
     "crates/laravel-rust-avatar-core/tests/config.rs::hd_config_reads_the_php_array_and_skips_inert_keys",
+    "crates/laravel-rust-avatar/tests/provider.rs::php_environment_variables_reach_the_settings",
     "conformance/fixtures/config.json#config-hd-defaults",
 ]
 core = false
@@ -551,25 +579,50 @@ core = false
 [[ability]]
 id = "avatar.hd.create"
 upstream = "HDAvatarResponse::createHD, setHDMode, setQuality, setResponsiveSize"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::hd_avatars_start_at_512_and_the_setters_only_change_their_own_setting",
+    "conformance/fixtures/hd.json#hd-response-defaults-and-setters",
+]
 core = false
 
 [[ability]]
 id = "avatar.hd.export"
 upstream = "HDAvatarResponse::export, exportMultiple, exportResponsive, exportedFiles"
-status = "planned"
+status = "diverged"
+reason = "PHP's export(), exportMultiple() and exportResponsive() call toPng(), toJpeg() and toWebp(), which Intervention Image 4 removed, and throw an Error. The port writes the files, named `<hash>_<timestamp>.<ext>` and `<hash>_<size>_<timestamp>.<ext>` like PHP's, and `exported_files()` lists them. The hash is 16 hex characters of a SHA-256 where PHP uses 8 of an MD5, and the HD quality setting applies to responsive exports too, where PHP ignores it."
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::export_writes_a_hash_and_timestamp_file_and_remembers_it",
+    "crates/laravel-rust-avatar/tests/hd.rs::cached_urls_are_written_once_per_image_and_size",
+    "conformance/fixtures/hd.json#hd-response-export-v4-error",
+    "conformance/fixtures/hd.json#hd-response-export-responsive-v4-error",
+    "conformance/fixtures/hd.json#hd-response-content-hash-and-filename",
+]
 core = false
 
 [[ability]]
 id = "avatar.hd.response"
 upstream = "HDAvatarResponse::toResponse"
-status = "planned"
+status = "diverged"
+reason = "PHP's toResponse() calls toPng(), toJpeg() and toWebp(), which Intervention Image 4 removed, and throws an Error. The port returns the image with PHP's headers: `Content-Type`, `Cache-Control: public, max-age=31536000`, `Expires`, `Last-Modified` and a quoted `ETag`. The ETag is a SHA-256 of the bytes where PHP uses an MD5. An unknown format can't be named: `ImageFormat` has `png`, `jpg` and `webp`."
+tests = [
+    "crates/laravel-rust-avatar/tests/manager.rs::image_responses_carry_phps_headers",
+    "crates/laravel-rust-avatar/tests/manager.rs::a_public_response_is_kept_for_a_year_and_a_private_one_has_no_expires",
+    "crates/laravel-rust-avatar/tests/hd.rs::the_service_builds_responses_and_placeholders",
+    "crates/laravel-rust-avatar/src/manager.rs::responses_carry_the_image_and_phps_caching_headers",
+    "conformance/fixtures/hd.json#hd-response-to-response-v4-error",
+    "conformance/fixtures/hd.json#hd-response-to-response-invalid-format",
+]
 core = false
 
 [[ability]]
 id = "avatar.hd.cached-url"
 upstream = "HDAvatarResponse::getCachedUrl"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::cached_urls_are_written_once_per_image_and_size",
+    "conformance/fixtures/hd.json#hd-response-cached-url-reuses-file",
+]
 core = false
 
 [[ability]]
@@ -579,6 +632,7 @@ status = "diverged"
 reason = "toPlaceholder returns a blurred PNG data URI without changing the avatar. PHP's calls toPng(), a method Intervention Image 4 removed, and throws an Error."
 tests = [
     "crates/laravel-rust-avatar-core/tests/hd.rs::placeholder_is_a_blurred_copy_at_the_requested_size",
+    "crates/laravel-rust-avatar/tests/hd.rs::the_service_builds_responses_and_placeholders",
     "conformance/fixtures/hd.json#hd-response-to-placeholder-v4-error",
 ]
 core = false
@@ -586,13 +640,23 @@ core = false
 [[ability]]
 id = "avatar.hd.batch-export"
 upstream = "HDAvatarResponse::batchExport"
-status = "planned"
+status = "diverged"
+reason = "PHP's batchExport() calls export() and throws the Error of Intervention Image 4. The port writes every avatar at the responsive size, and refuses a batch longer than `limits.max_batch_size` (PHP has no limit) before it writes anything."
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::batches_over_the_limit_are_refused_before_anything_is_written",
+    "conformance/fixtures/hd.json#hd-response-batch-export-v4-error",
+]
 core = false
 
 [[ability]]
 id = "avatar.hd.cleanup-stats"
 upstream = "HDAvatarResponse::cleanup and getStorageStats"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::cleanup_removes_the_files_older_than_the_age_under_the_export_path",
+    "crates/laravel-rust-avatar/tests/hd.rs::create_and_export_stores_the_avatar_and_every_responsive_size",
+    "conformance/fixtures/hd.json#hd-response-cleanup-and-stats",
+]
 core = false
 
 [[ability]]
@@ -610,7 +674,12 @@ core = false
 [[ability]]
 id = "avatar.export.responsive-bulk"
 upstream = "ImageExport::exportResponsiveSizes and bulkExport"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar-core/tests/hd.rs::export_responsive_sizes_does_not_mutate_the_avatar",
+    "crates/laravel-rust-avatar/tests/hd.rs::cached_urls_are_written_once_per_image_and_size",
+    "crates/laravel-rust-avatar/tests/hd.rs::batches_over_the_limit_are_refused_before_anything_is_written",
+]
 core = false
 
 [[ability]]
@@ -631,6 +700,7 @@ upstream = "ImageExport::exportSpriteSheet and HDAvatar::createSpriteSheet"
 status = "covered"
 tests = [
     "crates/laravel-rust-avatar-core/tests/hd.rs::sprite_sheet_matches_php_layout",
+    "crates/laravel-rust-avatar/tests/hd.rs::every_format_and_a_sprite_sheet_can_be_stored",
     "conformance/fixtures/hd.json#export-sprite-sheet",
 ]
 core = false
@@ -638,23 +708,52 @@ core = false
 [[ability]]
 id = "avatar.storage.store"
 upstream = "StorageOptimization::storeOptimized, batchStoreOptimized, config setters/getters"
-status = "planned"
+status = "diverged"
+reason = "`storeOptimized()` returns the URL, and `configureStorage()` changes a shared instance. The port's `store_optimized` returns the stored file (`stored_url` gives the URL, and fails on a disk without public URLs), the settings live in `hd.storage`, and a store never runs the quota cleanup: call `perform_cleanup`. Nothing is compressed: `compression` is ignored and a PNG isn't reduced to 256 colors. The files are named as PHP's: `<name>_<hash>_<date>.<ext>`."
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::cached_or_generate_reuses_the_url_and_regenerates_a_missing_file",
+    "crates/laravel-rust-avatar/tests/hd.rs::a_private_disk_stores_files_but_refuses_urls",
+    "crates/laravel-rust-avatar/tests/hd.rs::batches_over_the_limit_are_refused_before_anything_is_written",
+    "conformance/fixtures/hd.json#storage-config-and-filename-and-cache-key",
+]
 core = false
 
 [[ability]]
 id = "avatar.storage.cached-url"
 upstream = "StorageOptimization::getCachedOrGenerate"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::cached_or_generate_reuses_the_url_and_regenerates_a_missing_file",
+    "crates/laravel-rust-avatar/tests/hd.rs::info_and_api_response_describe_the_avatar",
+    "conformance/fixtures/hd.json#storage-cached-or-generate-reuse",
+]
 core = false
 
 [[ability]]
 id = "avatar.storage.cleanup"
 upstream = "StorageOptimization::performCleanup, getStorageStatistics, getStorageMetrics"
-status = "planned"
+status = "diverged"
+reason = "`performCleanup` removes the same files in the same order (old, over quota, duplicates), and `storage_stats` returns PHP's statistics counted from the disk instead of cached counters that can be stale. The port keeps no metrics in the cache: `getStorageMetrics` and the batch metrics (`avatar_batch_metrics_*`) have no equivalent."
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::perform_cleanup_removes_old_over_quota_and_duplicate_files",
+    "crates/laravel-rust-avatar/tests/hd.rs::a_zero_quota_is_unlimited",
+    "conformance/fixtures/hd.json#storage-cleanup-old-large-duplicates",
+    "conformance/fixtures/hd.json#storage-unlimited-quota-issue-214",
+]
 core = false
 
 [[ability]]
 id = "avatar.hd.orchestration"
 upstream = "HDAvatar::createAndExport, batchCreateAndExport, exportAllFormats, getAvatarInfo, optimizeStorage, apiResponse, healthCheck"
-status = "planned"
+status = "diverged"
+reason = "The port returns structs that serialize to PHP's keys, with three changes. `healthCheck` really checks the disk and the cache store, and answers `degraded` or `unhealthy` when a check fails; PHP answers `healthy` with two hard-coded checks. `getAvatarInfo` has the current initials and no `compression_enabled`; PHP reports empty initials before a render. `batchCreateAndExport` returns the exports without processing times, which depend on the machine."
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::create_and_export_stores_the_avatar_and_every_responsive_size",
+    "crates/laravel-rust-avatar/tests/hd.rs::every_format_and_a_sprite_sheet_can_be_stored",
+    "crates/laravel-rust-avatar/tests/hd.rs::health_check_passes_on_a_working_disk_and_store",
+    "crates/laravel-rust-avatar/tests/hd.rs::health_check_is_degraded_when_the_disk_is_missing_or_nearly_full",
+    "crates/laravel-rust-avatar/tests/hd.rs::info_and_api_response_describe_the_avatar",
+    "crates/laravel-rust-avatar/tests/hd.rs::batches_over_the_limit_are_refused_before_anything_is_written",
+    "conformance/fixtures/hd.json#hd-avatar-info-and-health-check",
+]
 core = false

@@ -79,6 +79,11 @@ fn watermark_is_drawn_on_the_image() {
     let avatar = avatars().create("Jane Doe").set_dimension(64, None);
     let plain = avatar.render().expect("render");
     let options = WatermarkOptions::new("(c) 2026").opacity(1.0).font_size(10.0);
+    assert_eq!(
+        WatermarkOptions::new("(c) 2026").opacity,
+        0.3,
+        "PHP's default, the alpha it passes to withTransparency()"
+    );
     let marked = avatar
         .render_with_watermark(&options)
         .expect("watermarked render");

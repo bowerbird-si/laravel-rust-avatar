@@ -61,10 +61,18 @@ where
 }
 
 /// One comparison of PHP's `ksort()`: two numeric keys compare as numbers (integers up to
-/// `i64::MAX` exactly), and any other pair as strings.
+/// `i64::MAX` exactly), two numbers too large for a float compare as strings, and any other pair
+/// as strings.
+///
+/// These comparisons can contradict each other (a numeric key, a non-numeric one and a third
+/// key), and PHP's answer for such a set then depends on its sort algorithm. The port keeps the
+/// order a stable insertion sort gives, so its URL can differ from PHP's for those key sets.
 fn compare_keys(a: &str, b: &str) -> Ordering {
     match (php_number(a), php_number(b)) {
         (Some(PhpNumber::Int(x)), Some(PhpNumber::Int(y))) => x.cmp(&y),
+        (Some(x), Some(y)) if x.as_f64().is_infinite() && y.as_f64().is_infinite() => {
+            a.as_bytes().cmp(b.as_bytes())
+        }
         (Some(x), Some(y)) => x.as_f64().partial_cmp(&y.as_f64()).unwrap_or(Ordering::Equal),
         _ => a.as_bytes().cmp(b.as_bytes()),
     }

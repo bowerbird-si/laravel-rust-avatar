@@ -108,12 +108,29 @@ impl Avatar {
     /// PHP equivalent: calling `Avatar::create($name)` again on an existing instance. As in PHP, a
     /// selected theme re-applies its defaults; runtime overrides made before this call are kept
     /// only when no theme is selected.
+    ///
+    /// Nothing is checked here; [`Avatar::try_with_name`] refuses a name that is too long first.
     #[doc(alias = "create")]
     pub fn with_name(mut self, name: impl Into<String>) -> Self {
         self.name = name.into();
         self.init_theme();
         self.rebuild_initials();
         self
+    }
+
+    /// Sets the avatar name after checking that it is within
+    /// [`RenderLimits::max_name_bytes`](crate::RenderLimits::max_name_bytes).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::LimitExceeded`] with [`Limit::NameBytes`] when the name is too long.
+    pub fn try_with_name(mut self, name: impl AsRef<str>) -> Result<Self, Error> {
+        let name = name.as_ref();
+        self.factory.config.limits.check_name(name)?;
+        self.name = name.to_owned();
+        self.init_theme();
+        self.rebuild_initials();
+        Ok(self)
     }
 
     /// Overrides the background color. PHP equivalent: `Avatar::setBackground`.
@@ -610,16 +627,14 @@ impl Avatar {
         Ok(rendered)
     }
 
-    /// Renders the avatar once per variation and places the frames side by side, left to right.
-    ///
-    /// PHP equivalent: `ImageExport::exportSpriteSheet`.
+    /// Checks that `sheet` can be rendered for this avatar within the limits, before anything is
+    /// made for it.
     ///
     /// # Errors
     ///
-    /// Returns [`Error::Config`] for an empty sheet, [`Error::LimitExceeded`] when the variation
-    /// count or the sheet's pixel count exceeds the limits, and the errors of [`Avatar::render`].
-    #[doc(alias = "exportSpriteSheet")]
-    pub fn render_sprite_sheet(&self, sheet: &SpriteSheet) -> Result<RenderedImage, Error> {
+    /// Returns [`Error::Config`] for a sheet without variations or whose width overflows, and
+    /// [`Error::LimitExceeded`] when the variation count or the sheet's size exceeds the limits.
+    pub fn check_sprite_sheet(&self, sheet: &SpriteSheet) -> Result<(), Error> {
         let limits = &self.factory.config.limits;
         if sheet.variations.is_empty() {
             return Err(Error::Config(
@@ -638,9 +653,23 @@ impl Avatar {
             .width
             .checked_mul(slots)
             .ok_or_else(|| Error::Config("sprite sheet width overflow".to_owned()))?;
-        limits.check_dimensions(total_width, self.height)?;
+        limits.check_dimensions(total_width, self.height)
+    }
+
+    /// Renders the avatar once per variation and places the frames side by side, left to right.
+    ///
+    /// PHP equivalent: `ImageExport::exportSpriteSheet`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`Avatar::check_sprite_sheet`] and of [`Avatar::render`].
+    #[doc(alias = "exportSpriteSheet")]
+    pub fn render_sprite_sheet(&self, sheet: &SpriteSheet) -> Result<RenderedImage, Error> {
+        self.check_sprite_sheet(sheet)?;
+        let slots = sheet.sprite_width.unwrap_or(sheet.variations.len() as u32);
+        let total_width = self.width * slots;
         // Only the frames inside the output's width are rendered, one at a time, so the memory
-        // follows the sheet, which the limits above bound.
+        // follows the sheet, which [`Avatar::check_sprite_sheet`] bounded.
         let drawn = sheet.variations.len().min(slots as usize);
 
         let frames = sheet
@@ -748,8 +777,14 @@ impl Avatar {
     #[doc(alias = "generateContentHash")]
     #[must_use]
     pub fn content_hash(&self) -> String {
-        let full = sha256_hex(self.hash_payload().as_bytes());
-        full[..16].to_owned()
+        self.content_digest()[..16].to_owned()
+    }
+
+    /// Returns the SHA-256 of everything that changes the rendered avatar: the 64 hexadecimal
+    /// characters that [`Avatar::content_hash`] cuts to 16.
+    #[must_use]
+    pub fn content_digest(&self) -> String {
+        sha256_hex(self.hash_payload().as_bytes())
     }
 
     /// Returns the cache key for this avatar's base64 image: the configured prefix followed by a

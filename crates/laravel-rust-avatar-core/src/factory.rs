@@ -107,8 +107,26 @@ impl AvatarFactory {
 
     /// Creates an owned [`Avatar`] for `name`, resolving the theme, colors, font, and initials.
     ///
+    /// Nothing is checked here: the name is copied and its initials are made, however long it is.
+    /// For a name that comes from a user, [`AvatarFactory::try_create`] refuses one that is too
+    /// long first.
+    ///
     /// PHP equivalent: `Avatar::create($name)`.
     pub fn create(&self, name: impl Into<String>) -> Avatar {
         Avatar::from_factory(Arc::clone(&self.inner), name.into())
+    }
+
+    /// Creates an owned [`Avatar`] for `name` after checking that the name is within
+    /// [`RenderLimits::max_name_bytes`](crate::RenderLimits::max_name_bytes), so a name that is
+    /// too long is refused before anything is computed for it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::LimitExceeded`] with
+    /// [`Limit::NameBytes`](crate::Limit::NameBytes) when the name is too long.
+    pub fn try_create(&self, name: impl AsRef<str>) -> Result<Avatar, Error> {
+        let name = name.as_ref();
+        self.inner.config.limits.check_name(name)?;
+        Ok(self.create(name))
     }
 }

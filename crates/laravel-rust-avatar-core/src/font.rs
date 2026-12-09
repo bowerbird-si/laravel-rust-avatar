@@ -77,7 +77,8 @@ impl Font {
             return Err(Error::Font("malformed font".to_owned()));
         }
         // The font parser asserts on some malformed tables in debug builds, where an optimized
-        // build answers with an error. Both builds give the same answer here.
+        // build answers with an error. Both give the same answer here while panics unwind; a
+        // build with `panic = "abort"` stops at the assertion as at any panic.
         let parsed = std::panic::catch_unwind(|| FontArc::try_from_vec(vec));
         let inner = match parsed {
             Ok(Ok(inner)) => inner,

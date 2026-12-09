@@ -91,8 +91,9 @@ pub(crate) fn render_svg(p: &SvgParams<'_>) -> String {
     svg
 }
 
-/// Escapes text or a double-quoted attribute value per PHP `ENT_XML1 | ENT_QUOTES`,
-/// and strips XML 1.0 forbidden C0 control characters (`< 0x20` other than `\t`, `\n`, `\r`).
+/// Escapes text or a double-quoted attribute value per PHP `ENT_XML1 | ENT_QUOTES`, and strips
+/// every character XML 1.0 doesn't allow as a `Char`: the C0 controls other than `\t`, `\n` and
+/// `\r`, and U+FFFE and U+FFFF. PHP keeps them, which makes its SVG invalid XML.
 pub(crate) fn escape_svg_into(value: &str, out: &mut String) {
     for ch in value.chars() {
         match ch {
@@ -101,10 +102,15 @@ pub(crate) fn escape_svg_into(value: &str, out: &mut String) {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&apos;"),
-            c if (c as u32) < 0x20 && !matches!(c, '\t' | '\n' | '\r') => {}
+            c if !is_xml_char(c) => {}
             c => out.push(c),
         }
     }
+}
+
+/// Whether `ch` is an XML 1.0 `Char`.
+fn is_xml_char(ch: char) -> bool {
+    matches!(ch, '\t' | '\n' | '\r') || ('\u{20}'..='\u{FFFD}').contains(&ch)
 }
 
 /// Formats an `f64` identically to PHP `(string) $float` with `precision = 14`.

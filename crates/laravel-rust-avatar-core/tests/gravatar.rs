@@ -61,6 +61,7 @@ fn params_match_php() {
         "gravatar-param-override-size",
         "gravatar-param-sorted-keys",
         "gravatar-param-numeric-keys",
+        "gravatar-param-overflow-keys",
     ] {
         assert_url(id);
     }

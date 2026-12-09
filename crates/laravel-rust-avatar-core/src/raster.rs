@@ -111,6 +111,20 @@ impl RenderedImage {
         Self { width, height, rgba }
     }
 
+    /// Decodes PNG, JPEG or WebP bytes into pixels; the format is read from the bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Encode`] when the bytes aren't an image of one of those formats.
+    pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
+        let reader = image::ImageReader::new(Cursor::new(bytes))
+            .with_guessed_format()
+            .map_err(|e| Error::Encode(e.to_string()))?;
+        let decoded = reader.decode().map_err(|e| Error::Encode(e.to_string()))?;
+        let rgba = decoded.to_rgba8();
+        Ok(Self::from_rgba(rgba.width(), rgba.height(), rgba.into_raw()))
+    }
+
     /// Image width in pixels.
     #[must_use]
     pub const fn width(&self) -> u32 {
@@ -453,12 +467,32 @@ fn draw_square(canvas: &mut RgbaImage, bg: &Color, border: &Color, border_size: 
     }
 }
 
+/// How many em squares a glyph's pixel box may cover before it is skipped.
+const GLYPH_AREA_EMS: f32 = 9.0;
+
 /// Whether the glyph's pixel box `bb`, moved so that its floor is at (`left`, `top`), misses the
 /// `w × h` canvas.
 fn off_canvas(left: i32, top: i32, bb: ab_glyph::Rect, w: i32, h: i32) -> bool {
     let right = left + (bb.max.x.ceil() - bb.min.x.floor()) as i32;
     let bottom = top + (bb.max.y.ceil() - bb.min.y.floor()) as i32;
     right <= 0 || bottom <= 0 || left >= w || top >= h
+}
+
+/// Whether the glyph with pixel box `bb`, moved so that its floor is at (`left`, `top`), is
+/// drawn on the `w × h` canvas: it must meet the canvas, and rasterizing it must stay within
+/// budget.
+///
+/// A glyph is rasterized whole before it is clipped, so its pixel box is the memory it takes. An
+/// ordinary glyph covers about one em square; one that covers more than [`GLYPH_AREA_EMS`] em
+/// squares comes from a font whose outline coordinates reach far outside its em square.
+fn rasterizable(left: i32, top: i32, bb: ab_glyph::Rect, scale: ab_glyph::PxScale, w: i32, h: i32) -> bool {
+    if off_canvas(left, top, bb, w, h) {
+        return false;
+    }
+    let width = bb.max.x.ceil() - bb.min.x.floor();
+    let height = bb.max.y.ceil() - bb.min.y.floor();
+    let em = scale.x * scale.y;
+    width.is_finite() && height.is_finite() && em.is_finite() && width * height <= GLYPH_AREA_EMS * em
 }
 
 /// Draws `text` with its ink centered on the canvas. `clip_circle` is `(cx, cy, radius)`:
@@ -521,9 +555,7 @@ fn draw_centered_text(
         let bb = og.px_bounds();
         let left = bb.min.x.floor() as i32 + dx;
         let top = bb.min.y.floor() as i32 + dy;
-        // A glyph is rasterized whole before it is clipped, so one that lands off the canvas
-        // is skipped.
-        if off_canvas(left, top, bb, w, h) {
+        if !rasterizable(left, top, bb, scale, w, h) {
             continue;
         }
         let ox = left;
@@ -592,7 +624,7 @@ fn draw_text_at(
         let bb = og.px_bounds();
         let left = bb.min.x.floor() as i32 + ox_base;
         let top = bb.min.y.floor() as i32 + oy_base;
-        if off_canvas(left, top, bb, w, h) {
+        if !rasterizable(left, top, bb, scale, w, h) {
             continue;
         }
         let ox = left;
@@ -693,13 +725,53 @@ fn rgba_to_white_matted_rgb(rgba: &[u8]) -> Vec<u8> {
     rgb
 }
 
-/// Decodes PNG/JPEG/WebP bytes back into RGBA for verification helpers.
-#[allow(dead_code)]
-pub(crate) fn decode_rgba(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), Error> {
-    let reader = image::ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .map_err(|e| Error::Encode(e.to_string()))?;
-    let dyn_img = reader.decode().map_err(|e| Error::Encode(e.to_string()))?;
-    let rgba = dyn_img.to_rgba8();
-    Ok((rgba.width(), rgba.height(), rgba.into_raw()))
+#[cfg(test)]
+mod tests {
+    use super::{GLYPH_AREA_EMS, rasterizable};
+
+    fn rect(min_x: f32, min_y: f32, max_x: f32, max_y: f32) -> ab_glyph::Rect {
+        ab_glyph::Rect {
+            min: ab_glyph::point(min_x, min_y),
+            max: ab_glyph::point(max_x, max_y),
+        }
+    }
+
+    #[test]
+    fn a_glyph_is_drawn_only_when_it_meets_the_canvas_and_fits_the_budget() {
+        let scale = ab_glyph::PxScale { x: 48.0, y: 48.0 };
+        let one_em = 48.0 * 48.0;
+        // On the canvas, about one em square.
+        assert!(rasterizable(10, 10, rect(0.0, 0.0, 40.0, 50.0), scale, 100, 100));
+        // Wholly outside, on every side.
+        for (left, top) in [(-50, 10), (100, 10), (10, -60), (10, 100)] {
+            let on_canvas = rasterizable(left, top, rect(0.0, 0.0, 40.0, 50.0), scale, 100, 100);
+            assert!(!on_canvas, "{left},{top}");
+        }
+        // More than the budget of em squares, and bounds that aren't numbers.
+        let too_tall = GLYPH_AREA_EMS * one_em / 40.0 + 1.0;
+        assert!(!rasterizable(
+            0,
+            0,
+            rect(0.0, 0.0, 40.0, too_tall),
+            scale,
+            100,
+            100
+        ));
+        assert!(!rasterizable(
+            0,
+            0,
+            rect(0.0, 0.0, f32::NAN, 50.0),
+            scale,
+            100,
+            100
+        ));
+        assert!(!rasterizable(
+            0,
+            0,
+            rect(0.0, 0.0, 40.0, f32::INFINITY),
+            scale,
+            100,
+            100
+        ));
+    }
 }

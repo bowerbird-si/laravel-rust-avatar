@@ -10,6 +10,10 @@ use laravel_rust_avatar_core::{
     AvatarConfig, AvatarFactory, Color, Error, InitialsGenerator, InitialsOptions, Limit, RenderLimits,
     SpriteSheet, Variation, WatermarkOptions,
 };
+use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering},
+};
 
 fn avatars() -> AvatarFactory {
     AvatarFactory::new(AvatarConfig::laravel_defaults()).expect("the default settings are valid")
@@ -74,6 +78,44 @@ fn font_size_is_bounded() {
         let result = avatars.create("Citra").set_font_size(size).check_limits();
         assert!(matches!(result, Err(Error::Config(_))), "{size}");
     }
+}
+
+#[test]
+fn a_long_name_is_refused_before_anything_is_made_for_it() {
+    // The initials generator counts its calls: a name over the limit must not reach it.
+    let calls = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::clone(&calls);
+    let avatars = AvatarFactory::new(AvatarConfig::laravel_defaults())
+        .expect("the default settings are valid")
+        .with_generator(move |_: &str, _: &InitialsOptions| {
+            seen.fetch_add(1, Ordering::SeqCst);
+            String::from("X")
+        });
+    let limit = avatars.config().limits.max_name_bytes;
+    let long = "a".repeat(limit + 1);
+    for error in [
+        avatars.try_create(&long).err().unwrap(),
+        avatars.create("Citra").try_with_name(&long).err().unwrap(),
+    ] {
+        assert!(
+            matches!(
+                error,
+                Error::LimitExceeded {
+                    limit: Limit::NameBytes,
+                    ..
+                }
+            ),
+            "{error}"
+        );
+    }
+    let accepted = avatars.try_create("a".repeat(limit)).unwrap();
+    assert_eq!(accepted.name().len(), limit);
+    assert_eq!(accepted.initials(), "X");
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        2,
+        "only the accepted names reach the generator"
+    );
 }
 
 #[test]
@@ -197,6 +239,28 @@ fn hash_inputs_cannot_be_confused_with_each_other() {
     );
     assert_ne!(first.content_hash(), second.content_hash());
     assert_ne!(first.cache_key(), second.cache_key());
+}
+
+#[test]
+fn the_digest_follows_the_initials_not_only_the_name() {
+    // Two generators that give different initials for the same name and count give different
+    // files and cache keys.
+    let backwards = AvatarFactory::new(AvatarConfig::standalone_defaults())
+        .expect("the default settings are valid")
+        .with_generator(|name: &str, _: &InitialsOptions| name.chars().rev().collect::<String>());
+    let fixed = AvatarFactory::new(AvatarConfig::standalone_defaults())
+        .expect("the default settings are valid")
+        .with_generator(|_: &str, _: &InitialsOptions| String::from("X"));
+    let (first, second) = (backwards.create("Jane Doe"), fixed.create("Jane Doe"));
+    assert_eq!((first.chars(), second.chars()), (2, 2));
+    assert_ne!(first.initials(), second.initials());
+    assert_ne!(first.content_digest(), second.content_digest());
+    assert_ne!(
+        first.filename(laravel_rust_avatar_core::ImageFormat::Png),
+        second.filename(laravel_rust_avatar_core::ImageFormat::Png)
+    );
+    assert_ne!(first.cache_key(), second.cache_key());
+    assert_eq!(first.content_hash(), first.content_digest()[..16]);
 }
 
 #[test]

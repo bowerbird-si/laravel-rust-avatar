@@ -50,9 +50,13 @@ let builder = Application::configure().with_config(|config, _| {
 | `max_dimension` | `2048` pixels |
 | `max_pixels` | `4_194_304` (2048 × 2048) |
 | `max_name_bytes` | `16_384` |
+| `max_font_size` | `1024` pixels; a glyph is drawn whole before it is clipped |
+| `max_chars` | `16` initials |
 | `max_font_bytes` | `16_777_216` (16 MiB per font file) |
 | `max_sprite_variations` | `64` |
-| `max_batch_size` | `1000` names |
+| `max_batch_size` | `1000` items: names in a batch, responsive sizes, or formats |
+| `max_gravatar_params` | `32` parameters; they are sorted |
+| `max_gravatar_bytes` | `4096` bytes in the Gravatar keys and values together |
 
 ### `hd`
 
@@ -125,7 +129,7 @@ of its variant:
 | --- | --- | --- |
 | `InvalidColor`, `InvalidShape`, `UnsupportedFormat` | `422` | A color, a shape or a format that doesn't exist. |
 | `Config` | `422` | A setting or an override is invalid. |
-| `LimitExceeded` | `422` | A name, a size, a font file or a batch is over `limits`. |
+| `LimitExceeded` | `422` | A name, a size, a font size, a count, a font file, the Gravatar parameters or a batch is over `limits`. |
 | `UnknownResponsiveSize` | `422` | No responsive size has that name. |
 | `Busy` | `503` | Every render slot was taken for 10 seconds. |
 | `NoFont`, `Font` | `500` | Raster rendering without a usable font. |

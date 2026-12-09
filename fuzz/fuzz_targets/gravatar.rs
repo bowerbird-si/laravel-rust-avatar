@@ -20,11 +20,14 @@ fuzz_target!(|data: &[u8]| {
     while let (Some(key), Some(value)) = (fields.next(), fields.next()) {
         params.push((key, value));
     }
-    // Keys are compared after the fact, so keep to keys that need no percent-encoding.
+    // Keys are compared after the fact, so keep to keys that need no percent-encoding, and to
+    // parameter sets within the limits: a larger set is refused, not sorted.
     if *width == 0
-        || params.iter().any(|(key, _)| {
+        || params.len() > 16
+        || params.iter().any(|(key, value)| {
             !key.bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte))
+                || key.len() + value.len() > 200
         })
     {
         return;
@@ -39,7 +42,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
 
-    let url = avatar.to_gravatar_with(params.iter().cloned());
+    let url = avatar.to_gravatar_with(params.iter().cloned()).unwrap();
     const ORIGIN: &str = "https://www.gravatar.com/avatar/";
     let (hash, query) = url.split_once('?').unwrap_or((&url, ""));
     let Some(hash) = hash.strip_prefix(ORIGIN) else {

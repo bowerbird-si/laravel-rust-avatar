@@ -139,9 +139,13 @@ Every `diverged` row of `parity.toml`, with what to do instead:
   configured storage disk (`hd.storage.disk`), where PHP's `cleanup()` and `getStorageStats()` read
   the export path on the default disk.
 - **Bulk and responsive exports are separate methods.** `bulkExport()` becomes
-  `batch_store_optimized` (files under the export path, not a directory of your choice) or
-  `batch_create_and_export`; `exportResponsiveSizes()` becomes `export_responsive_sizes`, which
-  returns the images, or `export_responsive`, which writes them.
+  `batch_store_optimized` (files under the storage directory, as `storeOptimized()` writes them,
+  not in a directory of your choice) or `batch_create_and_export`; `exportResponsiveSizes()`
+  becomes `export_responsive_sizes`, which returns the images, or `export_responsive`, which
+  writes them under the export path.
+- **The URL cache holds a path.** PHP's `getCachedOrGenerate()` caches the URL string; the port
+  caches the file's path and builds the URL from the disk for each request, so each host gets
+  its own.
 - **A font that can't be read is an error.** PHP's `setFont()` silently keeps the previous font
   when the path isn't a file; `Font::from_path` returns the error.
 - **Only Open Sans Bold is bundled.** laravolt/avatar's `rockwell.ttf` is proprietary. Configure

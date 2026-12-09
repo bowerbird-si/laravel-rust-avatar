@@ -27,7 +27,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 153
+count = 154
 source = "self"
 
 [parity]
@@ -422,7 +422,7 @@ status = "diverged"
 reason = "PHP escapes as htmlspecialchars() does and keeps the characters XML 1.0 forbids, so its SVG can fail to parse; the port removes them from the initials and the font family. A string that isn't UTF-8 can't be given to the port, where PHP would substitute U+FFFD."
 tests = [
     "crates/laravel-rust-avatar-core/tests/svg.rs::control_characters_are_stripped",
-    "crates/laravel-rust-avatar-core/tests/svg.rs::every_character_xml_10_forbids_is_stripped",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::only_characters_xml_10_forbids_are_stripped",
     "crates/laravel-rust-avatar-core/tests/svg.rs::invalid_utf8_input_is_not_representable",
     "conformance/fixtures/svg.json#svg-escaping-control-char",
 ]
@@ -526,12 +526,15 @@ core = true
 id = "avatar.gravatar.params"
 upstream = "Avatar::toGravatar (query parameters)"
 status = "diverged"
-reason = "Query keys and values are percent-encoded (RFC 3986), and sorted as PHP's ksort() sorts them: numeric keys as numbers, the rest as strings. PHP concatenates keys and values raw, so a value with & or = can add or replace parameters. The standard Gravatar parameters give the same URL."
+reason = "Query keys and values are percent-encoded (RFC 3986), sorted as PHP's ksort() sorts them (numeric keys as numbers, integers exactly, numbers too large for a float as strings when they share a sign), and bounded: past limits.max_gravatar_params keys or limits.max_gravatar_bytes bytes to_gravatar_with answers with an error, where PHP takes any number of parameters. PHP concatenates keys and values raw, so a value with & or = can add or replace parameters. The standard Gravatar parameters give the same URL. A key set whose comparisons contradict each other (a numeric key, a non-numeric one and a third key) gets the order of a stable insertion sort; PHP's order for such a set depends on its sort algorithm."
 tests = [
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::params_match_php",
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::reserved_characters_are_percent_encoded",
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::keys_that_compare_equal_keep_their_order",
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::a_repeated_key_keeps_one_value",
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::contradictory_keys_still_get_an_order",
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::too_many_parameters_are_refused",
+    "crates/laravel-rust-avatar/tests/views.rs::gravatar_parameters_are_bounded",
 ]
 core = true
 
@@ -609,6 +612,9 @@ status = "covered"
 tests = [
     "crates/laravel-rust-avatar/tests/manager.rs::helper_functions_use_the_application_manager",
     "crates/laravel-rust-avatar/tests/provider.rs::helpers_need_a_registered_provider",
+    "crates/laravel-rust-avatar/tests/views.rs::a_name_over_the_limit_is_refused_before_anything_is_made_for_it",
+    "crates/laravel-rust-avatar/tests/views.rs::bad_options_are_template_errors_that_name_the_option",
+    "crates/laravel-rust-avatar/tests/views.rs::a_long_option_is_refused_before_it_is_copied",
 ]
 core = true
 
@@ -661,7 +667,7 @@ core = false
 id = "avatar.hd.export"
 upstream = "HDAvatarResponse::export, exportMultiple, exportResponsive, exportedFiles"
 status = "diverged"
-reason = "PHP's export(), exportMultiple() and exportResponsive() call toPng(), toJpeg() and toWebp(), which Intervention Image 4 removed, and throw an Error. The port writes the files and `exported_files()` lists them. `export` names a file `<name>_<hash>_<date>.<ext>`, as PHP's storeOptimized() does, where PHP's export() leaves the name out; `export_responsive` names `<hash>_<size>_<timestamp>.<ext>` like PHP. The hash is 16 hex characters of a SHA-256 where PHP uses 8 of an MD5, and the name is cut to 100 characters and falls back to `avatar` when nothing is left, where PHP cuts bytes. The HD quality setting reaches the JPEG encoder for responsive exports too, where PHP ignores it; PNG and WebP are written lossless."
+reason = "PHP's export(), exportMultiple() and exportResponsive() call toPng(), toJpeg() and toWebp(), which Intervention Image 4 removed, and throw an Error. The port writes the files and `exported_files()` lists them. `export` names a file `<hash>_<timestamp>.<ext>` and `export_responsive` one `<hash>_<size>_<timestamp>.<ext>`, under the export path as PHP does; `store_optimized` names one `<name>_<hash>_<date>.<ext>` under the storage directory, as PHP's storeOptimized() does, with the name cut to 100 characters and replaced by avatar when nothing is left, where PHP cuts bytes. The hash is 16 hex characters of a SHA-256 where PHP uses 8 of an MD5. The HD quality setting reaches the JPEG encoder for responsive exports too, where PHP ignores it; PNG and WebP are written lossless."
 tests = [
     "crates/laravel-rust-avatar/tests/hd.rs::export_writes_a_hash_and_timestamp_file_and_remembers_it",
     "crates/laravel-rust-avatar/tests/hd.rs::cached_urls_are_written_once_per_image_and_size",
@@ -695,6 +701,7 @@ tests = [
     "crates/laravel-rust-avatar/tests/hd.rs::cached_urls_are_written_once_per_image_and_size",
     "crates/laravel-rust-avatar/tests/hd.rs::cached_or_generate_reuses_the_url_and_regenerates_a_missing_file",
     "conformance/fixtures/hd.json#hd-response-cached-url-reuses-file",
+    "crates/laravel-rust-avatar/tests/hd.rs::a_cached_url_follows_the_host_of_the_request",
 ]
 core = false
 
@@ -761,8 +768,11 @@ core = false
 id = "avatar.export.bulk"
 upstream = "ImageExport::bulkExport"
 status = "diverged"
-reason = "PHP's bulkExport() writes `<name>_<hash>.<format>` into a directory of the caller's choice and returns an array from name to path, and fails on exportImage()'s TypeError under Intervention Image 4. The port's replacements are `batch_store_optimized(&[names], &options)`, which stores each avatar under the export path as `<name>_<hash>_<date>.<ext>` and returns the stored files in the order of the names, and `batch_create_and_export`. A batch longer than `limits.max_batch_size` is refused before anything is written."
-tests = ["crates/laravel-rust-avatar/tests/hd.rs::batches_over_the_limit_are_refused_before_anything_is_written"]
+reason = "PHP's bulkExport() writes `<name>_<hash>.<format>` into a directory of the caller's choice and returns an array from name to path, and fails on exportImage()'s TypeError under Intervention Image 4. The port's replacements are `batch_store_optimized(&[names], &options)`, which stores each avatar under the storage directory as `<name>_<hash>_<date>.<ext>` and returns the stored files in the order of the names, and `batch_create_and_export`. A batch longer than `limits.max_batch_size` is refused before anything is written."
+tests = [
+    "crates/laravel-rust-avatar/tests/hd.rs::batches_over_the_limit_are_refused_before_anything_is_written",
+    "crates/laravel-rust-avatar/tests/hd.rs::a_batch_of_stored_files_goes_to_the_storage_directory",
+]
 core = false
 
 [[ability]]
@@ -806,9 +816,11 @@ core = false
 [[ability]]
 id = "avatar.storage.cached-url"
 upstream = "StorageOptimization::getCachedOrGenerate"
-status = "covered"
+status = "diverged"
+reason = "PHP's getCachedOrGenerate() returns the URL string it cached and stores the file again when the cached URL's file is gone. The port caches the file's path, checks that it lies in the storage directory, and builds the URL from the disk on every call, so each host gets its own URL and a cached path from elsewhere is ignored."
 tests = [
     "crates/laravel-rust-avatar/tests/hd.rs::cached_or_generate_reuses_the_url_and_regenerates_a_missing_file",
+    "crates/laravel-rust-avatar/tests/hd.rs::a_cached_path_outside_the_storage_directory_is_ignored",
     "crates/laravel-rust-avatar/tests/hd.rs::info_and_api_response_describe_the_avatar",
     "conformance/fixtures/hd.json#storage-cached-or-generate-reuse",
 ]
@@ -831,7 +843,7 @@ core = false
 id = "avatar.hd.orchestration"
 upstream = "HDAvatar::createAndExport, batchCreateAndExport, exportAllFormats, getAvatarInfo, optimizeStorage, apiResponse, healthCheck"
 status = "diverged"
-reason = "The port returns typed structs, and its payloads differ from PHP's in these ways. health_check really checks the disk and the cache store, where PHP hard-codes two of its four checks and so answers healthy or degraded; its statistics holds the storage statistics alone, where PHP nests storage and export. info has the current initials and no compression_enabled, names a responsive size's font size font_size (PHP: fontSize) and gives file size estimates in bytes (PHP: formatted strings). batch_create_and_export returns a list of exports, where PHP wraps them in an avatars map and a batch_info with processing times. export_all_formats returns a list of formats, where PHP keys them by format name. optimize_storage adds space_saved_bytes to its summary and freed_bytes to its cleaned report. api_response hashes the resized image, not the avatar before resizing, publishes the key the URL cache uses, and returns an error before anything is written where PHP writes files and then fails."
+reason = "The port returns typed structs, and its payloads differ from PHP's in these ways. health_check really checks the disk and the cache store, where PHP hard-codes two of its four checks and so answers healthy or degraded; its statistics holds the storage statistics alone, where PHP nests storage and export. info has the current initials and no compression_enabled, names a responsive size's font size font_size (PHP: fontSize) and gives file size estimates in bytes (PHP: formatted strings). batch_create_and_export returns a list of exports, where PHP wraps them in an avatars map and a batch_info with processing times. export_all_formats returns a list of formats, where PHP keys them by format name. optimize_storage adds space_saved_bytes to its summary and freed_bytes to its cleaned report. api_response hashes the resized image, not the avatar before resizing, and publishes the key the URL cache uses; its input errors come before anything is written, and an error after that can leave the files it wrote, as PHP's can."
 tests = [
     "crates/laravel-rust-avatar/tests/hd.rs::create_and_export_stores_the_avatar_and_every_responsive_size",
     "crates/laravel-rust-avatar/tests/hd.rs::every_format_and_a_sprite_sheet_can_be_stored",

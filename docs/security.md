@@ -23,21 +23,38 @@ A name never reaches a file path, a template or a URL unescaped.
   `limits.max_dimension`, more pixels than `limits.max_pixels`, a font size over
   `limits.max_font_size`, more initials than `limits.max_chars`, a font file over
   `limits.max_font_bytes`, a sprite sheet with more variations than
-  `limits.max_sprite_variations`, and a batch longer than `limits.max_batch_size` are refused with
-  `Error::LimitExceeded` before anything is drawn. They answer `422`. A name is checked before
-  anything is computed for it, and a glyph is drawn only when its pixel box meets the canvas and
-  covers no more than nine em squares.
+  `limits.max_sprite_variations`, Gravatar parameters past `limits.max_gravatar_params` or
+  `limits.max_gravatar_bytes`, and a batch longer than `limits.max_batch_size` are refused with
+  `Error::LimitExceeded` before anything is drawn. In a handler they answer `422`.
+- **Checked entry points.** `AvatarManager::create`, the template functions and the HD service
+  check a name's length before anything is copied or computed for it, and check a count of
+  initials before the initials are made. A template option may be 128 bytes of text (256 for
+  `font_family`), an integer option must be a number, and a Gravatar parameter's value is bounded
+  before it is copied. The core's `AvatarFactory::create` and `Avatar::with_name` don't check:
+  use `try_create` and `try_with_name`, or `Avatar::check_limits`, for a name that isn't trusted.
+  A template error fails the template; it has no HTTP status of its own.
+- **A glyph stays within budget.** A glyph is drawn only when its pixel box meets the canvas,
+  covers no more than nine em squares, and no more than 4,194,304 pixels whatever the font's own
+  scale.
 - **Bounded rendering.** At most `max_renders` images are rasterized at a time, on the blocking
   thread pool, so one request can't take every thread. A render that waits 10 seconds for a slot
-  fails with `Error::Busy` (`503`) instead of queueing without end.
+  fails with `Error::Busy` (`503`) instead of queueing without end. The template function
+  `avatar_base64` draws on the thread that renders the template, and fails the template at once
+  when every slot is taken.
 - **SVG that is safe to inline.** Colors are parsed, so nothing but a color can enter an attribute;
   the shape is one of two values; the initials are escaped as XML text; control characters that XML
   forbids are removed. That is why `avatar_svg` marks its result safe.
 - **Storage paths that stay inside their directories.** The export path and the storage directory
-  must be relative and free of `..` segments, or the application doesn't start. Stored files are
-  named after a sanitized name and a hash, so a name can't choose where a file lands. The cleanup
-  methods list only those two directories.
+  must be relative and free of `..` segments: the provider refuses them when the application
+  starts, and a service built directly checks them at the first operation that uses them. Stored
+  files are named after a sanitized name and a hash, so a name can't choose where a file lands.
+  The cleanup methods list only those two directories, and they remove every file in them that
+  is old enough, too large for the quota, or a duplicate: keep nothing else there. The core's
+  `Avatar::save` writes to the path the caller gives it, as PHP's `save()` does.
 - **Hashes are SHA-256.** File names, cache keys and the `ETag` of an image response use SHA-256.
+  A stored file's identity is the avatar's full digest with the format and the quality the encoder
+  receives; the cache holds the file's path, never a URL, and the URL is built from the disk for
+  each request.
 
 ## What the application must still do
 

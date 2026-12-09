@@ -127,9 +127,11 @@ example the name and the size. See the [Cookbook](cookbook.md#an-avatar-route).
 
 `to_gravatar()` returns the Gravatar URL of the name: `https://www.gravatar.com/avatar/<hash>`, where
 the hash is the SHA-256 of the trimmed, ASCII-lowercased name, as PHP 8 does. A width other than
-zero adds `?s=<width>`. `to_gravatar_with([("d", "identicon"), ("r", "pg")])` adds parameters; a
-parameter named `s` replaces the width. Keys are sorted as PHP's `ksort()` sorts them, numeric keys
-as numbers, and keys and values are percent-encoded where PHP writes them raw.
+zero adds `?s=<width>`. `to_gravatar_with([("d", "identicon"), ("r", "pg")])` adds parameters and
+returns a `Result`: a parameter named `s` replaces the width. Keys are sorted as PHP's `ksort()`
+sorts them, numeric keys as numbers, and keys and values are percent-encoded where PHP writes them
+raw. A set past `limits.max_gravatar_params` keys or `limits.max_gravatar_bytes` bytes is an
+`Error::LimitExceeded`, because sorting grows with the square of the count.
 
 Gravatar never sees a name of yours that you don't put in the URL's hash. To use Gravatar only when
 it has an image for the address, call `to_gravatar_with([("d", "404")])` and check for a `404` yourself.
@@ -146,7 +148,7 @@ the application's settings, like the manager does.
 | `avatar_gravatar(name, …)` | The Gravatar URL. It is escaped like any string. |
 
 `name` is a string; other values are shown as MiniJinja displays them, where PHP casts values to
-strings.
+strings. A name is checked against `limits.max_name_bytes` before anything is copied for it.
 
 `avatar_svg` and `avatar_base64` take keyword options named after the setters: `width`, `height`,
 `shape`, `background`, `foreground`, `border_size`, `border_color`, `border_radius`, `chars`,
@@ -161,3 +163,8 @@ avatar and passes every other keyword on as a Gravatar parameter.
 An unknown option, a value of the wrong type, or an unknown color or shape fails the template with
 a message that names the option, or the value for a color or shape. The `theme` option is applied
 first, so an explicit option wins, and `height` on its own keeps the width.
+
+An option may be at most 128 bytes of text (256 for `font_family`), and `width`, `height`,
+`border_size`, `border_radius` and `chars` must be numbers, not `true` or `false`. Gravatar
+parameters are limited to `limits.max_gravatar_params` keys and `limits.max_gravatar_bytes` bytes,
+as `to_gravatar_with` limits them.

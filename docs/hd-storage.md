@@ -60,7 +60,7 @@ colors, the font and the border, so the same avatar always has the same file nam
 | --- | --- |
 | `store_optimized(&avatar, &options)` | Stores the avatar and returns the `StoredFile` (path, format, size). |
 | `stored_url(&file)` | The file's public URL. |
-| `cached_or_generate(&avatar, &options)` | The URL, from the cache when the file is still there. Otherwise it stores the file and caches the URL for seven days. |
+| `cached_or_generate(&avatar, &options)` | The URL, from the cache when the file is still there. Otherwise it stores the file. The cache holds the file's path for seven days, and the URL is built from the disk on every call, so each host gets its own. |
 | `batch_store_optimized(&[names], &options)` | Stores several avatars. |
 | `create_and_export(name, &options)` | Stores the avatar and every responsive size, and returns their URLs with the dimensions and colors. |
 | `batch_create_and_export(&[names], &options)` | The same for several names. |
@@ -86,6 +86,11 @@ It returns a `CleanupReport` with the removed files per pass and the bytes they 
 before and after, the report, and an `optimization_summary` with the files removed, the space saved
 and its share, computed from the sizes in MiB as PHP computes them. `cleanup(max_age)` removes
 only the files older than `max_age` under the export path.
+
+Both directories must hold avatars only: the cleanup methods consider every file below them, and
+remove what is old, too large for the quota or a duplicate. They must be relative and free of `.`
+and `..` segments; the provider refuses others when the application starts, and a service built
+directly checks them at the first operation that uses them.
 
 A store doesn't run the cleanup by itself. Run it from a scheduled task; the
 [Cookbook](cookbook.md#a-cleanup-job) has the recipe.

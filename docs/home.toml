@@ -2,16 +2,16 @@
 # docs/index.md. Keep the claims in step with the README; every example here is checked against it.
 
 tagline = "Initials avatars for Laravel for Rust: SVG, PNG, JPEG, WebP, base64 and Gravatar, ported from laravolt/avatar"
-lead = "Turn a name or an email address into an avatar: the initials on a colored circle or square. The SVG is byte for byte what the PHP package writes, raster images come from a pure-Rust renderer, and the conformance suite compares both with fixtures that PHP itself generated."
+lead = "Turn a name or an email address into an avatar: the initials on a colored circle or square. Its SVG is byte for byte the PHP package's for everything the PHP-generated fixtures cover, raster images come from a pure-Rust renderer, and the conformance suite compares both with fixtures that PHP itself generated."
 install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-avatar laravel-rust-avatar"
 
 [[feature]]
 title = "PHP is the oracle"
-text = "laravolt/avatar 8.0.2 runs 146 cases in a pinned PHP image. Every ability of the PHP package is in parity.toml, covered by a test or listed as a deliberate difference with its reason."
+text = "laravolt/avatar 8.0.2 runs 154 cases in a pinned PHP image. Every ability of the PHP package is in parity.toml, covered by a test or listed as a deliberate difference with its reason."
 
 [[feature]]
 title = "The same SVG, byte for byte"
-text = "For valid input, the SVG is identical to PHP's: the same attributes in the same order, the same number formatting and escaping. Colors are validated and the initials are escaped, so it is safe to inline."
+text = "For every name, theme, border and size the PHP-generated fixtures cover, the SVG is identical to PHP's: the same attributes in the same order, the same number formatting and escaping. Colors are validated and the initials are escaped, so it is safe to inline."
 
 [[feature]]
 title = "Every output PHP has"
@@ -19,7 +19,7 @@ text = "SVG, PNG, JPEG, WebP, base64 data URIs, Gravatar URLs, themes, shapes, b
 
 [[feature]]
 title = "Caching and image responses"
-text = "The application's manager caches base64 images in the cache store, bounds how many images are rasterized at once, and builds image responses with the cache headers of PHP's toResponse()."
+text = "The application's manager caches base64 images in the cache store, bounds how many images are rasterized at once, and builds image responses with cache headers: private for a day by default, PHP's public year as an option."
 
 [[feature]]
 title = "Template functions"
@@ -27,7 +27,7 @@ text = "avatar_svg, avatar_base64 and avatar_gravatar in MiniJinja views, with t
 
 [[feature]]
 title = "HD storage"
-text = "Store avatars at 512 pixels and at six responsive sizes on a filesystem disk, with URLs cached for seven days, cleanup by age, quota and duplicates, and a health check that uses the disk."
+text = "Store avatars at 512 pixels and at six responsive sizes on a filesystem disk, with the main URL cached for seven days, cleanup by age, quota and duplicates, and a health check that uses the disk."
 
 [[example]]
 title = "A first avatar"

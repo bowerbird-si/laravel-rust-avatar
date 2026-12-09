@@ -355,13 +355,14 @@ pub(crate) fn apply_watermark(
 }
 
 pub(crate) fn compose_horizontal_sprite(
-    frames: &[RenderedImage],
+    frames: impl IntoIterator<Item = Result<RenderedImage, Error>>,
     sprite_width_pixels: u32,
     height: u32,
-) -> RenderedImage {
+) -> Result<RenderedImage, Error> {
     let mut canvas = RgbaImage::from_pixel(sprite_width_pixels, height, Rgba([0, 0, 0, 0]));
     let mut offset_x = 0u32;
     for frame in frames {
+        let frame = frame?;
         let fw = frame.width;
         let fh = frame.height.min(height);
         for y in 0..fh {
@@ -382,7 +383,11 @@ pub(crate) fn compose_horizontal_sprite(
         }
         offset_x = offset_x.saturating_add(fw);
     }
-    RenderedImage::from_rgba(sprite_width_pixels, height, canvas.into_raw())
+    Ok(RenderedImage::from_rgba(
+        sprite_width_pixels,
+        height,
+        canvas.into_raw(),
+    ))
 }
 
 /// Anti-aliased circle matching PHP `Avatar::createCircleShape`:
@@ -448,6 +453,14 @@ fn draw_square(canvas: &mut RgbaImage, bg: &Color, border: &Color, border_size: 
     }
 }
 
+/// Whether the glyph's pixel box `bb`, moved so that its floor is at (`left`, `top`), misses the
+/// `w × h` canvas.
+fn off_canvas(left: i32, top: i32, bb: ab_glyph::Rect, w: i32, h: i32) -> bool {
+    let right = left + (bb.max.x.ceil() - bb.min.x.floor()) as i32;
+    let bottom = top + (bb.max.y.ceil() - bb.min.y.floor()) as i32;
+    right <= 0 || bottom <= 0 || left >= w || top >= h
+}
+
 /// Draws `text` with its ink centered on the canvas. `clip_circle` is `(cx, cy, radius)`:
 /// nothing is drawn outside it.
 fn draw_centered_text(
@@ -506,8 +519,15 @@ fn draw_centered_text(
     let h = canvas.height() as i32;
     for og in outlined {
         let bb = og.px_bounds();
-        let ox = bb.min.x.floor() as i32 + dx;
-        let oy = bb.min.y.floor() as i32 + dy;
+        let left = bb.min.x.floor() as i32 + dx;
+        let top = bb.min.y.floor() as i32 + dy;
+        // A glyph is rasterized whole before it is clipped, so one that lands off the canvas
+        // is skipped.
+        if off_canvas(left, top, bb, w, h) {
+            continue;
+        }
+        let ox = left;
+        let oy = top;
         og.draw(|gx, gy, cov| {
             let px = ox + gx as i32;
             let py = oy + gy as i32;
@@ -570,8 +590,13 @@ fn draw_text_at(
 
     for og in outlined {
         let bb = og.px_bounds();
-        let ox = bb.min.x.floor() as i32 + ox_base;
-        let oy = bb.min.y.floor() as i32 + oy_base;
+        let left = bb.min.x.floor() as i32 + ox_base;
+        let top = bb.min.y.floor() as i32 + oy_base;
+        if off_canvas(left, top, bb, w, h) {
+            continue;
+        }
+        let ox = left;
+        let oy = top;
         og.draw(|gx, gy, cov| {
             let px = ox + gx as i32;
             let py = oy + gy as i32;

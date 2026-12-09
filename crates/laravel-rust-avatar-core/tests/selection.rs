@@ -201,20 +201,45 @@ fn create_reapplies_the_theme_and_keeps_overrides_without_one() {
 }
 
 #[test]
-fn set_font_ignores_a_missing_file() {
+fn set_font_matches_php() {
     let case = case("selection", "selection-set-font-valid-and-invalid");
     let php = ok_value(&case["expected"]);
     let runner = Runner::run(&case["input"]);
     assert_snapshot_matches(snapshot_of(&runner, "valid"), &php["valid"], "valid font");
-    assert_snapshot_matches(
-        snapshot_of(&runner, "invalid_ignored"),
-        &php["invalid_ignored"],
-        "missing font",
-    );
     assert_eq!(
         runner.avatar.font().expect("a font").digest(),
         laravel_rust_avatar_core::Font::bundled().digest()
     );
+}
+
+#[test]
+fn a_font_that_cannot_be_read_is_an_error() {
+    // PHP's setFont() silently keeps the previous font when the path is not a file. The port
+    // takes a loaded font, so the error of reading it is the caller's to see.
+    let error = laravel_rust_avatar_core::Font::from_path(
+        "/nonexistent/invalid-font.ttf",
+        &laravel_rust_avatar_core::RenderLimits::default(),
+    )
+    .expect_err("a missing font file is an error");
+    assert!(matches!(error, laravel_rust_avatar_core::Error::Io(_)), "{error}");
+
+    // A font that is set replaces the avatar's own. The bundled font with one more byte parses
+    // the same but is another font to the digest.
+    let mut bytes = include_bytes!("../assets/fonts/OpenSans-Bold.ttf").to_vec();
+    bytes.push(0);
+    let other =
+        laravel_rust_avatar_core::Font::from_bytes(bytes, &laravel_rust_avatar_core::RenderLimits::default())
+            .expect("a font with a trailing byte");
+    let bundled = laravel_rust_avatar_core::Font::bundled();
+    assert_ne!(other.digest(), bundled.digest());
+    let avatars = AvatarFactory::new(AvatarConfig::standalone_defaults()).expect("config");
+    let avatar = avatars.create("Citra");
+    assert_eq!(
+        avatar.font().expect("the factory's font").digest(),
+        bundled.digest()
+    );
+    let avatar = avatar.set_font(other.clone());
+    assert_eq!(avatar.font().expect("the set font").digest(), other.digest());
 }
 
 #[test]

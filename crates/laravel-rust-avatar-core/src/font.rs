@@ -73,11 +73,31 @@ impl Font {
             });
         }
         let digest = sha256_hex(&vec);
-        let inner = FontArc::try_from_vec(vec).map_err(|e| Error::Font(e.to_string()))?;
+        if vec.starts_with(b"ttcf") && !Self::collection_offsets_fit(&vec) {
+            return Err(Error::Font("malformed font".to_owned()));
+        }
+        // The font parser asserts on some malformed tables in debug builds, where an optimized
+        // build answers with an error. Both builds give the same answer here.
+        let parsed = std::panic::catch_unwind(|| FontArc::try_from_vec(vec));
+        let inner = match parsed {
+            Ok(Ok(inner)) => inner,
+            Ok(Err(error)) => return Err(Error::Font(error.to_string())),
+            Err(_) => return Err(Error::Font("malformed font".to_owned())),
+        };
         Ok(Self {
             inner,
             digest: Arc::from(digest),
         })
+    }
+
+    /// A TrueType collection lists its faces' offsets right after its 12-byte header, so the list
+    /// must be inside the file.
+    fn collection_offsets_fit(bytes: &[u8]) -> bool {
+        let Some([a, b, c, d]) = bytes.get(8..12) else {
+            return false;
+        };
+        let count = u32::from_be_bytes([*a, *b, *c, *d]);
+        12 + u64::from(count) * 4 <= bytes.len() as u64
     }
 
     /// Reads and validates a font file from disk, checking file size before reading.

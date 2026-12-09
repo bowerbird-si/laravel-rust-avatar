@@ -18,6 +18,10 @@ pub enum Limit {
     SpriteVariations,
     /// Batch size exceeded [`RenderLimits::max_batch_size`](crate::RenderLimits::max_batch_size).
     BatchSize,
+    /// Font size exceeded [`RenderLimits::max_font_size`](crate::RenderLimits::max_font_size).
+    FontSize,
+    /// The number of initials exceeded [`RenderLimits::max_chars`](crate::RenderLimits::max_chars).
+    Chars,
 }
 
 impl fmt::Display for Limit {
@@ -29,6 +33,8 @@ impl fmt::Display for Limit {
             Self::FontBytes => f.write_str("font bytes"),
             Self::SpriteVariations => f.write_str("sprite variations"),
             Self::BatchSize => f.write_str("batch size"),
+            Self::FontSize => f.write_str("font size"),
+            Self::Chars => f.write_str("chars"),
         }
     }
 }

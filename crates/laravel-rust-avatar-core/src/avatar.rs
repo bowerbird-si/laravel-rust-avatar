@@ -454,8 +454,12 @@ impl Avatar {
         gravatar_url(&self.name, self.width, params)
     }
 
-    /// Checks the name length, the dimensions, the pixel count, and the font size against the
-    /// configured [`RenderLimits`](crate::RenderLimits).
+    /// Checks the name length, the dimensions, the pixel count, the font size and the number of
+    /// initials against the configured [`RenderLimits`](crate::RenderLimits).
+    ///
+    /// [`render`](Self::render) runs it first. [`to_svg`](Self::to_svg) and
+    /// [`to_gravatar`](Self::to_gravatar) don't: call it yourself when a name comes from untrusted
+    /// input and the avatar only becomes an SVG or a URL.
     ///
     /// # Errors
     ///
@@ -464,11 +468,13 @@ impl Avatar {
         let limits = &self.factory.config.limits;
         limits.check_name(&self.name)?;
         limits.check_dimensions(self.width, self.height)?;
-        if !self.font_size.is_finite() || self.font_size < 0.0 {
-            return Err(Error::Config(format!(
-                "font_size must be finite and non-negative, got {}",
-                self.font_size
-            )));
+        limits.check_text(self.font_size, self.initials.chars().count())?;
+        if u64::from(self.chars) > u64::from(limits.max_chars) {
+            return Err(Error::LimitExceeded {
+                limit: Limit::Chars,
+                actual: u64::from(self.chars),
+                max: u64::from(limits.max_chars),
+            });
         }
         Ok(())
     }
@@ -580,9 +586,24 @@ impl Avatar {
     ///
     /// # Errors
     ///
-    /// Returns the errors of [`Avatar::render`] or [`Error::NoFont`].
+    /// Returns the errors of [`Avatar::render`], [`Error::LimitExceeded`] for a watermark that is
+    /// over the font size limit or longer than 64 characters, or [`Error::NoFont`].
     #[doc(alias = "exportWithWatermark")]
     pub fn render_with_watermark(&self, options: &WatermarkOptions) -> Result<RenderedImage, Error> {
+        // The watermark's glyphs are rasterized whole, like the initials: bound them first.
+        const WATERMARK_MAX_CHARS: usize = 64;
+        let font_size = options
+            .font_size
+            .unwrap_or_else(|| (f64::from(self.width) * 0.08).floor());
+        self.factory.config.limits.check_text(font_size, 0)?;
+        let length = options.text.chars().count();
+        if length > WATERMARK_MAX_CHARS {
+            return Err(Error::LimitExceeded {
+                limit: Limit::Chars,
+                actual: length as u64,
+                max: WATERMARK_MAX_CHARS as u64,
+            });
+        }
         let mut rendered = self.render()?;
         let font = self.font.as_ref().ok_or(Error::NoFont)?;
         apply_watermark(&mut rendered, font, options)?;
@@ -618,29 +639,34 @@ impl Avatar {
             .checked_mul(slots)
             .ok_or_else(|| Error::Config("sprite sheet width overflow".to_owned()))?;
         limits.check_dimensions(total_width, self.height)?;
+        // Only the frames inside the output's width are rendered, one at a time, so the memory
+        // follows the sheet, which the limits above bound.
+        let drawn = sheet.variations.len().min(slots as usize);
 
-        let mut current = self.clone();
-        let mut frames = Vec::with_capacity(sheet.variations.len());
-        for variation in &sheet.variations {
-            // Variations carry over to later frames, as in PHP `applyVariation`.
-            if let Some(bg) = &variation.background {
-                current = current.set_background(bg.clone());
-            }
-            if let Some(fg) = &variation.foreground {
-                current = current.set_foreground(fg.clone());
-            }
-            if let Some(shape) = variation.shape {
-                current = current.set_shape(shape);
-            }
-            if let Some(border) = &variation.border {
-                current.border = border.clone();
-            }
-            if let Some(fs) = variation.font_size {
-                current = current.set_font_size(fs);
-            }
-            frames.push(current.render()?);
-        }
-        Ok(compose_horizontal_sprite(&frames, total_width, self.height))
+        let frames = sheet
+            .variations
+            .iter()
+            .take(drawn)
+            .scan(self.clone(), |current, variation| {
+                // Variations carry over to later frames, as in PHP `applyVariation`.
+                if let Some(bg) = &variation.background {
+                    *current = current.clone().set_background(bg.clone());
+                }
+                if let Some(fg) = &variation.foreground {
+                    *current = current.clone().set_foreground(fg.clone());
+                }
+                if let Some(shape) = variation.shape {
+                    *current = current.clone().set_shape(shape);
+                }
+                if let Some(border) = &variation.border {
+                    current.border = border.clone();
+                }
+                if let Some(fs) = variation.font_size {
+                    *current = current.clone().set_font_size(fs);
+                }
+                Some(current.render())
+            });
+        compose_horizontal_sprite(frames, total_width, self.height)
     }
 
     /// Renders and encodes the avatar with `options`.
@@ -743,9 +769,13 @@ impl Avatar {
     }
 
     fn hash_payload(&self) -> String {
+        // The free-text fields carry their byte length, so no field can be mistaken for part of
+        // the next one.
         format!(
-            "v1|n={}|i={}|s={}|c={}|f={}|fs={}|w={}|h={}|bs={}|bc={}|br={}|bg={}|fg={}|ff={}",
+            "v2|n={};{}|i={};{}|s={}|c={}|f={}|fs={:x}|w={}|h={}|bs={}|bc={};{}|br={}|bg={};{}|fg={};{}|ff={};{}",
+            self.name.len(),
             self.name,
+            self.initials.len(),
             self.initials,
             self.shape.as_str(),
             self.chars,
@@ -754,10 +784,14 @@ impl Avatar {
             self.width,
             self.height,
             self.border.size,
+            self.resolved_border_color().as_str().len(),
             self.resolved_border_color().as_str(),
             self.border.radius,
+            self.background.as_str().len(),
             self.background.as_str(),
+            self.foreground.as_str().len(),
             self.foreground.as_str(),
+            self.font_family.as_deref().unwrap_or("").len(),
             self.font_family.as_deref().unwrap_or(""),
         )
     }

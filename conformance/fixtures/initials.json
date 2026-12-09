@@ -409,6 +409,109 @@
             }
         },
         {
+            "id": "initials-control-only-vertical-tab",
+            "abilities": [
+                "avatar.initials.single-word"
+            ],
+            "input": {
+                "name": "\u000b",
+                "length": 2,
+                "uppercase": true,
+                "ascii": false,
+                "rtl": false
+            },
+            "expected": {
+                "status": "ok",
+                "value": "\u000b"
+            }
+        },
+        {
+            "id": "initials-control-only-vertical-tab-chars-1",
+            "abilities": [
+                "avatar.initials.single-word"
+            ],
+            "input": {
+                "name": "\u000b",
+                "length": 1,
+                "uppercase": true,
+                "ascii": false,
+                "rtl": false
+            },
+            "expected": {
+                "status": "ok",
+                "value": "\u000b"
+            }
+        },
+        {
+            "id": "initials-control-only-vertical-tab-ascii",
+            "abilities": [
+                "avatar.initials.ascii"
+            ],
+            "input": {
+                "name": "\u000b",
+                "length": 2,
+                "uppercase": true,
+                "ascii": true,
+                "rtl": false
+            },
+            "expected": {
+                "status": "ok",
+                "value": ""
+            }
+        },
+        {
+            "id": "initials-control-only-nul",
+            "abilities": [
+                "avatar.initials.single-word"
+            ],
+            "input": {
+                "name": "\u0000",
+                "length": 2,
+                "uppercase": true,
+                "ascii": false,
+                "rtl": false
+            },
+            "expected": {
+                "status": "ok",
+                "value": "\u0000"
+            }
+        },
+        {
+            "id": "initials-control-only-nbsp",
+            "abilities": [
+                "avatar.initials.single-word"
+            ],
+            "input": {
+                "name": " ",
+                "length": 2,
+                "uppercase": true,
+                "ascii": false,
+                "rtl": false
+            },
+            "expected": {
+                "status": "ok",
+                "value": " "
+            }
+        },
+        {
+            "id": "initials-control-between-words-rtl",
+            "abilities": [
+                "avatar.initials.multi-word",
+                "avatar.initials.rtl"
+            ],
+            "input": {
+                "name": "a\u000bb",
+                "length": 3,
+                "uppercase": true,
+                "ascii": false,
+                "rtl": true
+            },
+            "expected": {
+                "status": "ok",
+                "value": "B\u000bA"
+            }
+        },
+        {
             "id": "initials-email-dotted",
             "abilities": [
                 "avatar.initials.email"
@@ -457,6 +560,23 @@
             "expected": {
                 "status": "ok",
                 "value": "DA"
+            }
+        },
+        {
+            "id": "initials-email-mixed-case-local-part",
+            "abilities": [
+                "avatar.initials.email"
+            ],
+            "input": {
+                "name": "Jane.Doe@example.com",
+                "length": 2,
+                "uppercase": false,
+                "ascii": false,
+                "rtl": false
+            },
+            "expected": {
+                "status": "ok",
+                "value": "JD"
             }
         },
         {

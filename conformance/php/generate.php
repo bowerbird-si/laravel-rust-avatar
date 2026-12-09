@@ -19,13 +19,10 @@ use Illuminate\Support\Facades\Storage;
 use Laravolt\Avatar\Avatar;
 use Laravolt\Avatar\Concerns\ImageExport;
 use Laravolt\Avatar\Concerns\StorageOptimization;
-use Laravolt\Avatar\Facade as AvatarFacade;
 use Laravolt\Avatar\Generator\DefaultGenerator;
 use Laravolt\Avatar\Generator\GeneratorInterface;
 use Laravolt\Avatar\HDAvatar;
 use Laravolt\Avatar\HDAvatarResponse;
-use Laravolt\Avatar\LumenServiceProvider;
-use Laravolt\Avatar\ServiceProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 
@@ -410,44 +407,6 @@ function runConfigCase(array $case, string $vendorAvatar): array
         unset($a['api']['headers']['Expires'], $b['api']['headers']['Expires']);
 
         return ok(['identical_excluding_dynamic_expires' => ($a === $b)]);
-    }
-    if ($op === 'snapshot_laravel_provider') {
-        $composer = json_decode((string) file_get_contents($vendorAvatar . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
-        $sp = new class(new Container()) extends ServiceProvider {
-            public function inspect(): array
-            {
-                return [
-                    'provides' => $this->provides(),
-                    'defer' => $this->defer,
-                ];
-            }
-        };
-        $facadeRef = new ReflectionMethod(AvatarFacade::class, 'getFacadeAccessor');
-
-        return ok([
-            'provider' => $sp->inspect(),
-            'facade_accessor' => $facadeRef->invoke(null),
-            'composer_laravel' => $composer['extra']['laravel'] ?? [],
-            'config_merge_keys' => ['laravolt.avatar', 'laravolt.avatar.hd'],
-            'publish_targets' => ['laravolt/avatar.php', 'laravolt/avatar-hd.php'],
-        ]);
-    }
-    if ($op === 'snapshot_lumen_provider') {
-        $sp = new class(new Container()) extends LumenServiceProvider {
-            public function inspect(): array
-            {
-                return [
-                    'provides' => $this->provides(),
-                    'defer' => $this->defer,
-                ];
-            }
-        };
-
-        return ok([
-            'provider' => $sp->inspect(),
-            'config_merge_keys' => ['laravolt.avatar'],
-            'publish_targets' => ['laravolt/avatar.php'],
-        ]);
     }
     throw new InvalidArgumentException("Unknown config op: {$op}");
 }

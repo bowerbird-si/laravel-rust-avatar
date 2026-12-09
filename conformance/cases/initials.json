@@ -117,6 +117,36 @@
       "input": { "name": "   ", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
     },
     {
+      "id": "initials-control-only-vertical-tab",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "\u000B", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-control-only-vertical-tab-chars-1",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "\u000B", "length": 1, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-control-only-vertical-tab-ascii",
+      "abilities": ["avatar.initials.ascii"],
+      "input": { "name": "\u000B", "length": 2, "uppercase": true, "ascii": true, "rtl": false }
+    },
+    {
+      "id": "initials-control-only-nul",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "\u0000", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-control-only-nbsp",
+      "abilities": ["avatar.initials.single-word"],
+      "input": { "name": "\u00A0", "length": 2, "uppercase": true, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-control-between-words-rtl",
+      "abilities": ["avatar.initials.multi-word", "avatar.initials.rtl"],
+      "input": { "name": "a\u000Bb", "length": 3, "uppercase": true, "ascii": false, "rtl": true }
+    },
+    {
       "id": "initials-email-dotted",
       "abilities": ["avatar.initials.email"],
       "input": { "name": "adi.budi@laravolt.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
@@ -130,6 +160,11 @@
       "id": "initials-email-uppercase",
       "abilities": ["avatar.initials.email"],
       "input": { "name": "DANI@laravolt.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
+    },
+    {
+      "id": "initials-email-mixed-case-local-part",
+      "abilities": ["avatar.initials.email"],
+      "input": { "name": "Jane.Doe@example.com", "length": 2, "uppercase": false, "ascii": false, "rtl": false }
     },
     {
       "id": "initials-email-multi-dot",

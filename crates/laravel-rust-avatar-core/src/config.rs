@@ -846,6 +846,11 @@ pub struct RenderLimits {
     pub max_sprite_variations: usize,
     /// Maximum number of names in a single batch export (default `1000`).
     pub max_batch_size: usize,
+    /// Maximum font size in pixels (default `1024`). A glyph is rasterized whole before it is
+    /// clipped to the image, so this bounds what one glyph can take.
+    pub max_font_size: u32,
+    /// Maximum number of initials (default `16`). Each one is a glyph to rasterize.
+    pub max_chars: u32,
 }
 
 impl Default for RenderLimits {
@@ -857,6 +862,8 @@ impl Default for RenderLimits {
             max_font_bytes: 16 * 1024 * 1024,
             max_sprite_variations: 64,
             max_batch_size: 1000,
+            max_font_size: 1024,
+            max_chars: 16,
         }
     }
 }
@@ -904,6 +911,20 @@ impl RenderLimits {
         self
     }
 
+    /// Lowers or raises the maximum font size in pixels.
+    #[must_use]
+    pub const fn max_font_size(mut self, max_font_size: u32) -> Self {
+        self.max_font_size = max_font_size;
+        self
+    }
+
+    /// Lowers or raises the maximum number of initials.
+    #[must_use]
+    pub const fn max_chars(mut self, max_chars: u32) -> Self {
+        self.max_chars = max_chars;
+        self
+    }
+
     /// Validates `width`, `height`, and total pixel count against these limits.
     pub(crate) fn check_dimensions(&self, width: u32, height: u32) -> Result<(), Error> {
         if width == 0 || height == 0 {
@@ -943,6 +964,30 @@ impl RenderLimits {
                 limit: Limit::NameBytes,
                 actual: name.len() as u64,
                 max: self.max_name_bytes as u64,
+            });
+        }
+        Ok(())
+    }
+
+    /// Validates `font_size` and the number of initials that are drawn.
+    pub(crate) fn check_text(&self, font_size: f64, chars: usize) -> Result<(), Error> {
+        if !font_size.is_finite() || font_size < 0.0 {
+            return Err(Error::Config(format!(
+                "font_size must be finite and non-negative, got {font_size}"
+            )));
+        }
+        if font_size > f64::from(self.max_font_size) {
+            return Err(Error::LimitExceeded {
+                limit: Limit::FontSize,
+                actual: font_size as u64,
+                max: u64::from(self.max_font_size),
+            });
+        }
+        if chars as u64 > u64::from(self.max_chars) {
+            return Err(Error::LimitExceeded {
+                limit: Limit::Chars,
+                actual: chars as u64,
+                max: u64::from(self.max_chars),
             });
         }
         Ok(())

@@ -6,7 +6,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::color::Color;
-use crate::config::{Border, BorderColor, Shape, Theme, Themes};
+use crate::config::{Border, Shape};
 use crate::error::Error;
 use crate::raster::{EncodedImage, ImageFormat};
 
@@ -160,10 +160,31 @@ impl ResponsiveSizes {
     pub const fn new() -> Self {
         Self { entries: Vec::new() }
     }
+}
 
+/// Whether `name` can name a responsive size: `1..=32` ASCII letters, digits, `-` or `_`.
+///
+/// The name becomes part of the file names of the size's stored copies, so it can't contain a
+/// path separator or anything else that needs escaping.
+#[must_use]
+pub fn is_size_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 32
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+impl ResponsiveSizes {
     /// Inserts or replaces a named size, keeping insertion order.
+    ///
+    /// A name that [`is_size_name`] rejects is ignored: nothing is inserted and `None` is
+    /// returned.
     pub fn insert(&mut self, name: impl Into<String>, size: ResponsiveSize) -> Option<ResponsiveSize> {
         let name = name.into();
+        if !is_size_name(&name) {
+            return None;
+        }
         for (existing_name, existing_size) in &mut self.entries {
             if existing_name == &name {
                 return Some(std::mem::replace(existing_size, size));
@@ -239,6 +260,11 @@ impl<'de> Deserialize<'de> for ResponsiveSizes {
             fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
                 let mut sizes = ResponsiveSizes::new();
                 while let Some((k, v)) = map.next_entry::<String, ResponsiveSize>()? {
+                    if !is_size_name(&k) {
+                        return Err(serde::de::Error::custom(format!(
+                            "`{k}` is not a responsive size name: use 1 to 32 ASCII letters, digits, `-` or `_`"
+                        )));
+                    }
                     sizes.insert(k, v);
                 }
                 Ok(sizes)
@@ -268,8 +294,6 @@ pub struct HdConfig {
     pub responsive_sizes: ResponsiveSizes,
     /// Storage optimization settings.
     pub storage: StorageConfig,
-    /// Predefined HD themes (`ultra-hd`, `retina`, `material-hd`) available for registration.
-    pub themes: Themes,
 }
 
 impl HdConfig {
@@ -285,7 +309,6 @@ impl HdConfig {
             export_path: "avatars".to_owned(),
             responsive_sizes: ResponsiveSizes::builtin(),
             storage: StorageConfig::default(),
-            themes: builtin_hd_themes(),
         }
     }
 
@@ -319,7 +342,6 @@ impl Serialize for HdConfig {
             export_path: &'a str,
             responsive_sizes: &'a ResponsiveSizes,
             storage: &'a StorageConfig,
-            themes: &'a Themes,
         }
         Helper {
             enabled: self.enabled,
@@ -330,7 +352,6 @@ impl Serialize for HdConfig {
             export_path: &self.export_path,
             responsive_sizes: &self.responsive_sizes,
             storage: &self.storage,
-            themes: &self.themes,
         }
         .serialize(serializer)
     }
@@ -384,8 +405,6 @@ impl<'de> Deserialize<'de> for HdConfig {
             export: Option<RawExportSection>,
             responsive_sizes: Option<ResponsiveSizes>,
             storage: Option<StorageConfig>,
-            #[serde(alias = "hd_themes")]
-            themes: Option<Themes>,
             // Declared-only trees in PHP config-hd.php; accepted and ignored.
             #[serde(default)]
             performance: Option<serde_json::Value>,
@@ -393,10 +412,12 @@ impl<'de> Deserialize<'de> for HdConfig {
             features: Option<serde_json::Value>,
             #[serde(default)]
             api: Option<serde_json::Value>,
+            #[serde(default)]
+            hd_themes: Option<serde_json::Value>,
         }
 
         let raw = Raw::deserialize(deserializer)?;
-        let _ = (raw.performance, raw.features, raw.api);
+        let _ = (raw.performance, raw.features, raw.api, raw.hd_themes);
         let mut cfg = Self::laravel_defaults();
 
         if let Some(hd) = raw.hd {
@@ -454,77 +475,8 @@ impl<'de> Deserialize<'de> for HdConfig {
         if let Some(v) = raw.storage {
             cfg.storage = v;
         }
-        if let Some(v) = raw.themes {
-            cfg.themes = v;
-        }
         Ok(cfg)
     }
-}
-
-fn builtin_hd_themes() -> Themes {
-    let mut themes = Themes::new();
-    themes.insert(
-        "ultra-hd",
-        Theme::new()
-            .width(1024)
-            .height(1024)
-            .font_size(384.0)
-            .backgrounds([
-                Color::from_known("#667eea", [0x66, 0x7e, 0xea, 255]),
-                Color::from_known("#764ba2", [0x76, 0x4b, 0xa2, 255]),
-                Color::from_known("#f093fb", [0xf0, 0x93, 0xfb, 255]),
-                Color::from_known("#f5576c", [0xf5, 0x57, 0x6c, 255]),
-                Color::from_known("#4facfe", [0x4f, 0xac, 0xfe, 255]),
-                Color::from_known("#00f2fe", [0x00, 0xf2, 0xfe, 255]),
-                Color::from_known("#43e97b", [0x43, 0xe9, 0x7b, 255]),
-                Color::from_known("#38f9d7", [0x38, 0xf9, 0xd7, 255]),
-                Color::from_known("#ffecd2", [0xff, 0xec, 0xd2, 255]),
-                Color::from_known("#fcb69f", [0xfc, 0xb6, 0x9f, 255]),
-                Color::from_known("#a8edea", [0xa8, 0xed, 0xea, 255]),
-                Color::from_known("#fed6e3", [0xfe, 0xd6, 0xe3, 255]),
-            ])
-            .foregrounds([Color::from_known("#FFFFFF", [0xff, 0xff, 0xff, 255])])
-            .border(Border::new(4, BorderColor::Foreground).radius(8)),
-    );
-    themes.insert(
-        "retina",
-        Theme::new()
-            .width(512)
-            .height(512)
-            .font_size(192.0)
-            .backgrounds([
-                Color::from_known("#667eea", [0x66, 0x7e, 0xea, 255]),
-                Color::from_known("#764ba2", [0x76, 0x4b, 0xa2, 255]),
-                Color::from_known("#f093fb", [0xf0, 0x93, 0xfb, 255]),
-                Color::from_known("#f5576c", [0xf5, 0x57, 0x6c, 255]),
-                Color::from_known("#4facfe", [0x4f, 0xac, 0xfe, 255]),
-                Color::from_known("#00f2fe", [0x00, 0xf2, 0xfe, 255]),
-                Color::from_known("#43e97b", [0x43, 0xe9, 0x7b, 255]),
-                Color::from_known("#38f9d7", [0x38, 0xf9, 0xd7, 255]),
-            ])
-            .foregrounds([Color::from_known("#FFFFFF", [0xff, 0xff, 0xff, 255])]),
-    );
-    themes.insert(
-        "material-hd",
-        Theme::new()
-            .width(384)
-            .height(384)
-            .font_size(144.0)
-            .shape(Shape::Circle)
-            .backgrounds([
-                Color::from_known("#1976D2", [0x19, 0x76, 0xd2, 255]),
-                Color::from_known("#388E3C", [0x38, 0x8e, 0x3c, 255]),
-                Color::from_known("#F57C00", [0xf5, 0x7c, 0x00, 255]),
-                Color::from_known("#7B1FA2", [0x7b, 0x1f, 0xa2, 255]),
-                Color::from_known("#5D4037", [0x5d, 0x40, 0x37, 255]),
-                Color::from_known("#455A64", [0x45, 0x5a, 0x64, 255]),
-                Color::from_known("#E64A19", [0xe6, 0x4a, 0x19, 255]),
-                Color::from_known("#00796B", [0x00, 0x79, 0x6b, 255]),
-            ])
-            .foregrounds([Color::from_known("#FFFFFF", [0xff, 0xff, 0xff, 255])])
-            .border(Border::new(2, BorderColor::Background)),
-    );
-    themes
 }
 
 /// Options for encoding/exporting a raster avatar.
@@ -639,8 +591,8 @@ pub struct WatermarkOptions {
     pub text: String,
     /// Position on the avatar canvas (default `BottomRight`).
     pub position: WatermarkPosition,
-    /// Opacity in `0.0..=1.0` (default `0.7`). PHP passes its `opacity` option (`0.3`) to
-    /// `withTransparency()`, so its watermark is 70% opaque; `0.7` draws the same picture.
+    /// Opacity in `0.0..=1.0` (default `0.3`): the alpha of the watermark text, as PHP passes
+    /// its `opacity` option to `withTransparency()`.
     pub opacity: f32,
     /// Watermark text color (default `#FFFFFF`).
     pub color: Color,
@@ -655,7 +607,7 @@ impl WatermarkOptions {
         Self {
             text: text.into(),
             position: WatermarkPosition::BottomRight,
-            opacity: 0.7,
+            opacity: 0.3,
             color: Color::from_known("#FFFFFF", [0xff, 0xff, 0xff, 255]),
             font_size: None,
         }

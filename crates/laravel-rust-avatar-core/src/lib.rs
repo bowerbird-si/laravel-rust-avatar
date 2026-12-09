@@ -47,7 +47,7 @@ pub use crate::font::{Font, FontSource};
 pub use crate::hd::{
     ExportOptions, ExportStats, HdConfig, QualityConfig, ResponsiveImage, ResponsiveSize, ResponsiveSizes,
     SpriteSheet, StorageConfig, Variation, WatermarkOptions, WatermarkPosition, calculate_watermark_position,
-    sanitize_filename, sanitize_storage_name,
+    is_size_name, sanitize_filename, sanitize_storage_name,
 };
 pub use crate::initials::{DefaultGenerator, InitialsGenerator, InitialsOptions, Uppercase};
 pub use crate::raster::{EncodedImage, ImageFormat, RenderedImage};

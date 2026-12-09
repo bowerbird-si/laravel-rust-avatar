@@ -52,6 +52,11 @@
       "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "z": "last", "a": "first", "d": "mp" } }
     },
     {
+      "id": "gravatar-param-numeric-keys",
+      "abilities": ["avatar.gravatar.params"],
+      "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "10": "a", "9": "b", "1.5": "c", "d": "x", "08": "e" } }
+    },
+    {
       "id": "gravatar-param-reserved-url-raw",
       "abilities": ["avatar.gravatar.params"],
       "input": { "name": "uyab.exe@gmail.com", "width": 100, "params": { "d": "https://example.com/fallback.png?a=1&b=2" } }

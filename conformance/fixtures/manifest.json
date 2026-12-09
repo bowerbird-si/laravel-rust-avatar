@@ -29,12 +29,12 @@
             "bundled_in_ports": false
         }
     },
-    "case_count": 146,
+    "case_count": 152,
     "files": {
-        "config.json": "e013f72272fb8f9f700185932a1fcdba40459f3d169829147b98dc09a02e31f4",
-        "gravatar.json": "9859cf71d6944d92e930644e345dea52522fde67676e4580b3ecf048d2141ed9",
+        "config.json": "f169060b4751ecdc01ebe6e984dda53ae5dd5495d3ae3a0193d8eacc946e132b",
+        "gravatar.json": "c825edc836b25d557662042c3105bf63c25b0e4086311c7ed5f889b3e45e268f",
         "hd.json": "3b8758efa7745421e4b82a2179a42c1dec437a2041fe7ac58c50deb41eb3fcbf",
-        "initials.json": "786b4658b53e594eedee320f0fe99bf2810e80c0b327c7813dca2441e11f17db",
+        "initials.json": "80479c1f27415720c71f124d97be26cb6a08ec5cc59d5a8418529c10609ecacf",
         "raster.json": "10e2f5857b02fa8b4a5d5cca0535a7e0ef151ed45ab010f09b4e3c7cf83e08a2",
         "raster_ref/circle_100.png": "b06b7cccee23acd368e06b05ef6fab596de5efca6c2392b3b0e980e9dfc514f8",
         "raster_ref/circle_120x80.png": "6df217e858af9d445117bc6576c44bfe1467f1589f01dd20fb65eaa7a809d9ba",

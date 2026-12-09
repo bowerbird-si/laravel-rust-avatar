@@ -60,9 +60,57 @@ fn params_match_php() {
         "gravatar-param-default-and-rating",
         "gravatar-param-override-size",
         "gravatar-param-sorted-keys",
+        "gravatar-param-numeric-keys",
     ] {
         assert_url(id);
     }
+}
+
+#[test]
+fn keys_that_compare_equal_keep_their_order() {
+    // PHP's ksort() is stable: `1.0`, `1` and `01` are the same number, so they stay in the
+    // order they were given.
+    let avatars = AvatarFactory::new(AvatarConfig::standalone_defaults()).expect("config");
+    let url = avatars
+        .create("uyab.exe@gmail.com")
+        .set_dimension(100, None)
+        .to_gravatar_with([("1.0", "one"), ("1", "uno"), ("01", "zeroone")]);
+    assert_eq!(
+        url,
+        "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?1.0=one&1=uno&01=zeroone&s=100"
+    );
+}
+
+#[test]
+fn a_repeated_key_keeps_one_value() {
+    // A PHP array has one value per key: a parameter's `s` replaces the width, and of two
+    // values for one key the last one stays.
+    let avatars = AvatarFactory::new(AvatarConfig::standalone_defaults()).expect("config");
+    let url = avatars.create("uyab.exe@gmail.com").to_gravatar_with([
+        ("s", "40"),
+        ("d", "a"),
+        ("s", "60"),
+        ("d", "b"),
+    ]);
+    assert_eq!(
+        url,
+        "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?d=b&s=60"
+    );
+}
+
+#[test]
+fn contradictory_keys_still_get_an_order() {
+    // `2` is below `10` as a number, `10` is below `1a` as a string, and `1a` is below `2` as a
+    // string. PHP's ksort() happens to put `1a` first here; the port keeps the insertion order
+    // that follows from its comparisons instead of failing on them.
+    let avatars = AvatarFactory::new(AvatarConfig::standalone_defaults()).expect("config");
+    let url = avatars
+        .create("uyab.exe@gmail.com")
+        .to_gravatar_with([("10", "a"), ("2", "b"), ("1a", "c")]);
+    assert_eq!(
+        url,
+        "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?2=b&10=a&1a=c&s=100"
+    );
 }
 
 #[test]

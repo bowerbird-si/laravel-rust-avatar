@@ -192,7 +192,7 @@ pub(crate) fn is_valid_php_email(input: &str) -> bool {
 
 /// PHP's atext: `!#$%&'*+-/=?^_`{|}~` plus ASCII letters and digits.
 const fn is_atext(b: u8) -> bool {
-    matches!(b, b'!' | b'#'..=b'\'' | b'*' | b'+' | b'-' | b'/'..=b'9' | b'=' | b'?' | b'^'..=b'~')
+    matches!(b, b'!' | b'#'..=b'\'' | b'*' | b'+' | b'-' | b'/'..=b'9' | b'=' | b'?' | b'A'..=b'Z' | b'^'..=b'~')
 }
 
 /// PHP's quoted-string character: controls `\x01-\x08`, `\x0B`, `\x0C`, `\x0E-\x1F`, `!`,

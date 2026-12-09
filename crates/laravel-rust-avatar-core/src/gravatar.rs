@@ -115,10 +115,20 @@ fn render(name: &str, attributes: Vec<(String, String)>) -> String {
     url
 }
 
-/// One comparison of PHP's `ksort()`: two numeric keys compare as numbers, two integers of
-/// `i64` range exactly, and any other pair as strings. Numbers that are equal as floats and
-/// spelled differently keep the order a stable sort gives, except two integers beyond `i64` and
-/// two numbers too large for a float of the same sign, which compare as strings, as in PHP.
+/// One comparison of PHP's `ksort()`. PHP reads a key as an integer array key (a canonical
+/// integer within `i64`) or as a numeric string: whitespace, a sign, digits with an optional
+/// fraction or exponent, and whitespace. Any other key is a plain string.
+///
+/// - Two integer array keys compare exactly.
+/// - An integer array key and a numeric string compare as numbers: exactly when the string is
+///   an integer that fits `i64` (`05`, ` 5`), as floats otherwise, because an integer too large
+///   for `i64` is a double there.
+/// - Two numeric strings compare as numbers, and an integer that overflows `i64` is beyond
+///   every integer that fits.
+/// - PHP compares the strings themselves for a plain string and anything else, for two
+///   integers that overflowed `i64` to the same side and are equal as floats, and for two
+///   numbers that are equal as floats and infinite. Other numbers that are equal as floats
+///   keep their order.
 ///
 /// These comparisons can contradict each other (a numeric key, a non-numeric one and a third
 /// key), and PHP's answer for such a set then depends on its sort algorithm. The port keeps the
@@ -131,58 +141,100 @@ fn compare_keys(a: &str, b: &str) -> Ordering {
 }
 
 #[derive(Clone, Copy)]
-enum PhpNumber<'a> {
+enum PhpNumber {
+    /// An integer array key: a canonical integer within `i64`.
     Int(i64),
-    /// An integer too large for `i64`: its sign and digits without leading zeros.
-    BigInt {
-        negative: bool,
-        digits: &'a str,
-    },
-    Float(f64),
+    /// A numeric string.
+    Text(Number),
 }
 
-impl PhpNumber<'_> {
-    /// The order PHP's `ksort()` gives, checked against PHP on every pair of some 110 keys.
-    ///
-    /// PHP makes an array key of `i64` range an integer and compares two of those exactly.
-    /// Every other pair of numbers compares as floats, which lose precision: an integer key
-    /// and an integer too large for one are then equal, and so are `1.0` and `1.00`. Two
-    /// exceptions are ordered as strings when they are equal as floats: two integers too large
-    /// for `i64`, and two numbers too large for a float of the same sign.
+/// A number read from a string key, as PHP's `is_numeric_string` reports it.
+#[derive(Clone, Copy)]
+enum Number {
+    /// An integer that fits `i64`.
+    Long(i64),
+    /// An integer too large for `i64`, with the double PHP converts it to.
+    Overflow { negative: bool, value: f64 },
+    /// A number written with a fraction or an exponent.
+    Double(f64),
+}
+
+impl PhpNumber {
+    /// The order PHP gives, or `None` when PHP compares the strings.
     fn compare(&self, other: &Self) -> Option<Ordering> {
         match (self, other) {
-            (Self::Int(x), Self::Int(y)) => return Some(x.cmp(y)),
-            (Self::BigInt { .. }, Self::BigInt { .. }) => {}
-            (Self::Float(x), Self::Float(y)) if x.is_infinite() && y.is_infinite() => {}
-            _ => return self.as_f64().partial_cmp(&other.as_f64()),
-        }
-        // `None` tells the caller to compare the strings.
-        match self.as_f64().partial_cmp(&other.as_f64()) {
-            Some(Ordering::Equal) => None,
-            other => other,
-        }
-    }
-
-    fn as_f64(&self) -> f64 {
-        match *self {
-            Self::Int(value) => value as f64,
-            Self::BigInt { negative, digits } => {
-                // Parsed, so the value is rounded once, as PHP's conversion rounds it.
-                let text = if negative {
-                    format!("-{digits}")
-                } else {
-                    digits.to_owned()
-                };
-                text.parse::<f64>().unwrap_or(f64::INFINITY)
-            }
-            Self::Float(value) => value,
+            (Self::Int(x), Self::Int(y)) => Some(x.cmp(y)),
+            (Self::Int(x), Self::Text(y)) => y.compare_long(*x).map(Ordering::reverse),
+            (Self::Text(x), Self::Int(y)) => x.compare_long(*y),
+            (Self::Text(x), Self::Text(y)) => x.compare_to(*y),
         }
     }
 }
 
-/// Parses a PHP numeric string: optional whitespace, a sign, digits with an optional fraction
-/// and exponent, and optional whitespace.
-fn php_number(input: &str) -> Option<PhpNumber<'_>> {
+/// Where an integer too large for `i64` lies: beyond every integer that fits.
+fn beyond(negative: bool) -> Ordering {
+    if negative {
+        Ordering::Less
+    } else {
+        Ordering::Greater
+    }
+}
+
+impl Number {
+    /// The order of a numeric string against an integer array key.
+    fn compare_long(self, int: i64) -> Option<Ordering> {
+        match self {
+            Self::Long(value) => Some(value.cmp(&int)),
+            _ => self.value().partial_cmp(&(int as f64)),
+        }
+    }
+
+    /// The order of two numeric strings (`zendi_smart_strcmp`), or `None` when PHP compares
+    /// the strings.
+    fn compare_to(self, other: Self) -> Option<Ordering> {
+        use Number::*;
+        match (self, other) {
+            (Long(x), Long(y)) => Some(x.cmp(&y)),
+            (Overflow { negative, .. }, Long(_)) => Some(beyond(negative)),
+            (Long(_), Overflow { negative, .. }) => Some(beyond(negative).reverse()),
+            (Long(x), Double(y)) => (x as f64).partial_cmp(&y),
+            (Double(x), Long(y)) => x.partial_cmp(&(y as f64)),
+            // Two integers that overflowed to the same side and are equal as floats: the
+            // comparison may have lost the difference.
+            (
+                Overflow {
+                    negative: a,
+                    value: x,
+                },
+                Overflow {
+                    negative: b,
+                    value: y,
+                },
+            ) => {
+                if a == b && x == y {
+                    None
+                } else {
+                    x.partial_cmp(&y)
+                }
+            }
+            // Two numbers with a fraction or an exponent, or too many digits, that are equal
+            // as floats and infinite.
+            _ if self.value() == other.value() && self.value().is_infinite() => None,
+            _ => self.value().partial_cmp(&other.value()),
+        }
+    }
+
+    fn value(self) -> f64 {
+        match self {
+            Self::Long(value) => value as f64,
+            Self::Overflow { value, .. } | Self::Double(value) => value,
+        }
+    }
+}
+
+/// Reads a key as PHP does: an integer array key, or a numeric string with the number in it.
+/// `None` for a string that is no number.
+fn php_number(input: &str) -> Option<PhpNumber> {
     let text = input.trim_matches(PHP_HORIZONTAL_WHITESPACE);
     if text.is_empty()
         || !text
@@ -191,22 +243,40 @@ fn php_number(input: &str) -> Option<PhpNumber<'_>> {
     {
         return None;
     }
-    if let Ok(int) = text.parse::<i64>() {
+    // PHP makes an integer array key of an integer with no whitespace around it, no `+` and
+    // no leading zero.
+    let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let canonical =
+        text.len() == input.len() && !text.starts_with('+') && (digits == "0" || !digits.starts_with('0'));
+    if let Some(int) = canonical.then(|| text.parse::<i64>().ok()).flatten() {
         return Some(PhpNumber::Int(int));
     }
-    if !text.contains(['.', 'e', 'E']) {
-        let (negative, digits) = match text.as_bytes()[0] {
-            b'-' => (true, &text[1..]),
-            b'+' => (false, &text[1..]),
-            _ => (false, text),
-        };
-        let digits = digits.trim_start_matches('0');
-        // Only digits make an integer; `9-` passes the character filter and is no number.
-        if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
-            return Some(PhpNumber::BigInt { negative, digits });
-        }
+    let unsigned = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let negative = text.starts_with('-');
+    let integer = unsigned.bytes().take_while(u8::is_ascii_digit).count();
+    let significant = unsigned[..integer].trim_start_matches('0');
+    let fraction_or_exponent = unsigned[integer..].starts_with(['.', 'e', 'E']);
+    // PHP stops after 20 digits, or at 19 digits from `9223372036854775808` on, before it
+    // looks at what follows, and calls the integer overflowed. It compares the 19 digits as a
+    // C string, so whitespace after `-9223372036854775808` makes that overflow as well.
+    let smallest = significant == "9223372036854775808";
+    let trailing_whitespace = input.len() != input.trim_end_matches(PHP_HORIZONTAL_WHITESPACE).len();
+    let overflows = significant.len() >= 20
+        || (significant.len() == 19
+            && !fraction_or_exponent
+            && (significant > "9223372036854775808" || (smallest && (!negative || trailing_whitespace))));
+    if !overflows && !fraction_or_exponent {
+        return text
+            .parse::<i64>()
+            .ok()
+            .map(|value| PhpNumber::Text(Number::Long(value)));
     }
-    text.parse::<f64>().ok().map(PhpNumber::Float)
+    let value = text.parse::<f64>().ok()?;
+    Some(PhpNumber::Text(if overflows {
+        Number::Overflow { negative, value }
+    } else {
+        Number::Double(value)
+    }))
 }
 
 fn percent_encode_rfc3986(input: &str, out: &mut String) {
@@ -280,26 +350,52 @@ mod tests {
 
     #[test]
     fn keys_compare_like_ksort() {
-        let cases: [(&str, &str, Ordering); 12] = [
+        let cases: [(&str, &str, Ordering); 25] = [
             ("10", "9", Ordering::Greater),
             ("08", "9", Ordering::Less),
+            // An integer key and a numeric string compare as numbers.
+            (" 5", "5", Ordering::Equal),
+            ("+5", "05", Ordering::Equal),
+            ("1.5", "2", Ordering::Less),
+            // Two numbers that are equal as floats and infinite: as strings.
             ("1e9999", "2e9999", Ordering::Less),
             ("10e9999", "2e9999", Ordering::Less),
             ("+1e9999", "-1e9999", Ordering::Greater),
             ("-1e9999", "1e9999", Ordering::Less),
+            // Two integers that overflowed `i64` to the same side and are equal as floats:
+            // as strings.
             ("9223372036854775808", "9223372036854775809", Ordering::Less),
             ("99999999999999999999", "100000000000000000000", Ordering::Greater),
+            ("99999999999999999999", "99999999999999999999.0", Ordering::Less),
+            ("10000000000000000000.0", "10000000000000000000e0", Ordering::Less),
+            // An overflowed integer and one in exponent notation, an integer key and an
+            // overflowed integer, and numbers equal as floats otherwise: they keep their order.
             ("1e20", "99999999999999999999", Ordering::Equal),
-            ("1.0", "1.00", Ordering::Equal),
-            // An integer key and an integer too large for one both lose precision as floats.
             ("-9223372036854775809", "-9223372036854775808", Ordering::Equal),
             ("9223372036854775807", "9223372036854775808", Ordering::Equal),
+            ("-9223372036854775808", "-9223372036854775808 ", Ordering::Equal),
+            ("9999999999999999999.0", "9999999999999999999", Ordering::Equal),
+            ("1.0", "1.00", Ordering::Equal),
+            ("-0", "0", Ordering::Equal),
+            ("0.0", "-0.0", Ordering::Equal),
+            // An integer string and an overflowed integer: the overflowed one is beyond.
+            (" 9223372036854775807", "9223372036854775808", Ordering::Less),
+            ("+9223372036854775808", " 9223372036854775807", Ordering::Greater),
+            ("-9223372036854775809", " -9223372036854775808", Ordering::Less),
+            ("-9223372036854775808 ", "-9223372036854775809", Ordering::Less),
         ];
         for (a, b, expected) in cases {
             assert_eq!(compare_keys(a, b), expected, "{a} <=> {b}");
             assert_eq!(compare_keys(b, a), expected.reverse(), "{b} <=> {a}");
         }
-        assert!(matches!(php_number("1e5"), Some(super::PhpNumber::Float(_))));
+        // An overflowed integer and a number in exponent notation that are equal as floats
+        // and infinite: as strings.
+        let long = "9".repeat(310);
+        assert_eq!(compare_keys(&long, "1e309"), Ordering::Greater);
+        assert!(matches!(
+            php_number("1e5"),
+            Some(super::PhpNumber::Text(super::Number::Double(_)))
+        ));
         assert!(php_number("1e").is_none());
         assert!(php_number("0x1A").is_none());
         for not_a_number in ["9-", "1-2", "-", "+", "9+"] {

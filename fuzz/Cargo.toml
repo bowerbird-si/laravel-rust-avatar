@@ -1,0 +1,56 @@
+[package]
+name = "laravel-rust-avatar-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-avatar-core = { path = "../crates/laravel-rust-avatar-core" }
+
+[[bin]]
+name = "color"
+path = "fuzz_targets/color.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "initials"
+path = "fuzz_targets/initials.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg"
+path = "fuzz_targets/svg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gravatar"
+path = "fuzz_targets/gravatar.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "filenames"
+path = "fuzz_targets/filenames.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "font"
+path = "fuzz_targets/font.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

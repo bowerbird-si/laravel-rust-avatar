@@ -115,9 +115,10 @@ fn render(name: &str, attributes: Vec<(String, String)>) -> String {
     url
 }
 
-/// One comparison of PHP's `ksort()`: two numeric keys compare as numbers, integers exactly
-/// (those beyond `i64` by their digits), and any other pair as strings. Two numbers too large
-/// for a float compare as strings when they have the same sign, and as numbers otherwise.
+/// One comparison of PHP's `ksort()`: two numeric keys compare as numbers, two integers of
+/// `i64` range exactly, and any other pair as strings. Numbers that are equal as floats and
+/// spelled differently keep the order a stable sort gives, except two integers beyond `i64` and
+/// two numbers too large for a float of the same sign, which compare as strings, as in PHP.
 ///
 /// These comparisons can contradict each other (a numeric key, a non-numeric one and a third
 /// key), and PHP's answer for such a set then depends on its sort algorithm. The port keeps the
@@ -141,33 +142,24 @@ enum PhpNumber<'a> {
 }
 
 impl PhpNumber<'_> {
+    /// The order PHP's `ksort()` gives, checked against PHP on every pair of some 110 keys.
+    ///
+    /// PHP makes an array key of `i64` range an integer and compares two of those exactly.
+    /// Every other pair of numbers compares as floats, which lose precision: an integer key
+    /// and an integer too large for one are then equal, and so are `1.0` and `1.00`. Two
+    /// exceptions are ordered as strings when they are equal as floats: two integers too large
+    /// for `i64`, and two numbers too large for a float of the same sign.
     fn compare(&self, other: &Self) -> Option<Ordering> {
         match (self, other) {
-            (Self::Int(x), Self::Int(y)) => Some(x.cmp(y)),
-            (Self::BigInt { .. }, _) | (_, Self::BigInt { .. }) => {
-                // PHP compares integers exactly, however long, and an integer with a fraction or
-                // exponent as a float.
-                match (self.big_int(), other.big_int()) {
-                    (Some(x), Some(y)) => Some(compare_integers(x, y)),
-                    _ => self.as_f64().partial_cmp(&other.as_f64()),
-                }
-            }
-            (Self::Float(x), Self::Float(y)) if x.is_infinite() && y.is_infinite() => {
-                if x.is_sign_negative() == y.is_sign_negative() {
-                    None
-                } else {
-                    x.partial_cmp(y)
-                }
-            }
-            _ => self.as_f64().partial_cmp(&other.as_f64()),
+            (Self::Int(x), Self::Int(y)) => return Some(x.cmp(y)),
+            (Self::BigInt { .. }, Self::BigInt { .. }) => {}
+            (Self::Float(x), Self::Float(y)) if x.is_infinite() && y.is_infinite() => {}
+            _ => return self.as_f64().partial_cmp(&other.as_f64()),
         }
-    }
-
-    fn big_int(&self) -> Option<(bool, String)> {
-        match *self {
-            Self::Int(value) => Some((value < 0, value.unsigned_abs().to_string())),
-            Self::BigInt { negative, digits } => Some((negative, digits.to_owned())),
-            Self::Float(_) => None,
+        // `None` tells the caller to compare the strings.
+        match self.as_f64().partial_cmp(&other.as_f64()) {
+            Some(Ordering::Equal) => None,
+            other => other,
         }
     }
 
@@ -175,28 +167,15 @@ impl PhpNumber<'_> {
         match *self {
             Self::Int(value) => value as f64,
             Self::BigInt { negative, digits } => {
-                let magnitude = digits
-                    .bytes()
-                    .fold(0.0f64, |value, digit| value * 10.0 + f64::from(digit - b'0'));
-                if negative { -magnitude } else { magnitude }
+                // Parsed, so the value is rounded once, as PHP's conversion rounds it.
+                let text = if negative {
+                    format!("-{digits}")
+                } else {
+                    digits.to_owned()
+                };
+                text.parse::<f64>().unwrap_or(f64::INFINITY)
             }
             Self::Float(value) => value,
-        }
-    }
-}
-
-/// Orders two integers given as a sign and digits without leading zeros.
-fn compare_integers(x: (bool, String), y: (bool, String)) -> Ordering {
-    let magnitude = x.1.len().cmp(&y.1.len()).then_with(|| x.1.cmp(&y.1));
-    match (x.0, y.0) {
-        (false, true) => Ordering::Greater,
-        (true, false) => Ordering::Less,
-        (negative, _) => {
-            if negative {
-                magnitude.reverse()
-            } else {
-                magnitude
-            }
         }
     }
 }
@@ -301,7 +280,7 @@ mod tests {
 
     #[test]
     fn keys_compare_like_ksort() {
-        let cases: [(&str, &str, Ordering); 9] = [
+        let cases: [(&str, &str, Ordering); 12] = [
             ("10", "9", Ordering::Greater),
             ("08", "9", Ordering::Less),
             ("1e9999", "2e9999", Ordering::Less),
@@ -309,8 +288,12 @@ mod tests {
             ("+1e9999", "-1e9999", Ordering::Greater),
             ("-1e9999", "1e9999", Ordering::Less),
             ("9223372036854775808", "9223372036854775809", Ordering::Less),
-            ("-9223372036854775809", "-9223372036854775808", Ordering::Less),
-            ("9223372036854775807", "9223372036854775808", Ordering::Less),
+            ("99999999999999999999", "100000000000000000000", Ordering::Greater),
+            ("1e20", "99999999999999999999", Ordering::Equal),
+            ("1.0", "1.00", Ordering::Equal),
+            // An integer key and an integer too large for one both lose precision as floats.
+            ("-9223372036854775809", "-9223372036854775808", Ordering::Equal),
+            ("9223372036854775807", "9223372036854775808", Ordering::Equal),
         ];
         for (a, b, expected) in cases {
             assert_eq!(compare_keys(a, b), expected, "{a} <=> {b}");

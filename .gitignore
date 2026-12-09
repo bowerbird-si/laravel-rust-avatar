@@ -3,3 +3,4 @@
 /fuzz/target
 /fuzz/artifacts
 /fuzz/findings
+/crates/laravel-rust-avatar/storage

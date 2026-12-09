@@ -12,8 +12,8 @@ use laravel::http::Response;
 use laravel::storage::Disk;
 use laravel::stream::TryStreamExt;
 use laravel_rust_avatar_core::{
-    Avatar, ExportOptions, HdConfig, ImageFormat, Limit, ResponsiveSize, ResponsiveSizes, SpriteSheet,
-    StorageConfig, sanitize_storage_name,
+    Avatar, Border, Color, ExportOptions, HdConfig, ImageFormat, Limit, ResponsiveSize, ResponsiveSizes,
+    Shape, SpriteSheet, StorageConfig, sanitize_storage_name,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -206,8 +206,18 @@ impl HdAvatarService {
             .map_err(Error::storage)?;
         let mut entries = Vec::with_capacity(paths.len());
         for path in paths {
-            let size = disk.size(&path).await.map_err(Error::storage)?;
-            let modified = disk.last_modified(&path).await.map_err(Error::storage)?;
+            // A file can vanish between the listing and these reads, such as another call's
+            // health probe: it is left out then. Any other failure is reported.
+            let size = match disk.size(&path).await {
+                Ok(size) => size,
+                Err(error) if error.is::<laravel::storage::NotFound>() => continue,
+                Err(error) => return Err(Error::storage(error)),
+            };
+            let modified = match disk.last_modified(&path).await {
+                Ok(modified) => modified,
+                Err(error) if error.is::<laravel::storage::NotFound>() => continue,
+                Err(error) => return Err(Error::storage(error)),
+            };
             entries.push(Entry { path, size, modified });
         }
         Ok(entries)
@@ -691,6 +701,9 @@ impl HdAvatarService {
         options: &ExportOptions,
     ) -> Result<AvatarExport, Error> {
         let hd = self.create(name)?;
+        // One file for the avatar and one per size: the count is checked before the first is
+        // written.
+        self.check_batch(1 + hd.sizes.len())?;
         let file = self.store_optimized(hd.avatar(), options).await?;
         let url = self.stored_url(&file).await?;
         let mut responsive_urls = BTreeMap::new();
@@ -742,6 +755,7 @@ impl HdAvatarService {
     ///
     /// Rendering or writing failed.
     pub async fn export_all_formats(&self, avatar: &Avatar) -> Result<Vec<FormatExport>, Error> {
+        self.check_batch(ImageFormat::ALL.len())?;
         let mut exports = Vec::with_capacity(3);
         for format in [ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::Webp] {
             let options = ExportOptions::new(format);
@@ -857,6 +871,7 @@ impl HdAvatarService {
             return Err(Error::UnknownResponsiveSize(size.to_owned()));
         };
         let avatar = sized(hd.avatar().clone(), dimensions);
+        self.check_batch(1 + hd.sizes.len())?;
         let mut responsive_urls = BTreeMap::new();
         for (name, _) in hd.sizes.iter() {
             responsive_urls.insert(
@@ -1244,10 +1259,11 @@ impl Payload {
     }
 }
 
-/// The quality the encoder is given; `None` for a format that ignores it. PNG and WebP are
-/// written lossless, so their quality setting changes no byte.
+/// The quality the JPEG encoder is given; `None` for a format that ignores it. PNG and WebP are
+/// written lossless, so their quality setting changes no byte, and two JPEG settings that the
+/// encoder treats alike are one value here too.
 fn jpeg_quality(options: &ExportOptions) -> Option<u8> {
-    (options.format == ImageFormat::Jpeg).then(|| options.effective_quality())
+    (options.format == ImageFormat::Jpeg).then(|| options.encoder_quality())
 }
 
 /// What a stored image is made of, as a digest: the avatar's full render digest, the format, and
@@ -1267,16 +1283,67 @@ fn file_hash(avatar: &Avatar, options: &ExportOptions) -> String {
     image_identity(avatar, options)[..16].to_owned()
 }
 
-/// The hash in a sprite sheet's file name: the avatar, the sheet and the encoder settings.
+/// The hash in a sprite sheet's file name: the avatar, the sheet's fields and the encoder
+/// settings.
 fn sprite_hash(avatar: &Avatar, sheet: &SpriteSheet, options: &ExportOptions) -> String {
-    Payload::new()
-        .push("sprite")
-        .push(&avatar.content_digest())
-        .push(&format!("{sheet:?}"))
+    let payload = Payload::new().push("sprite").push(&avatar.content_digest());
+    sheet_fields(payload, sheet)
         .push(options.format.extension())
         .push(&jpeg_quality(options).map_or_else(String::new, |quality| quality.to_string()))
         .digest()[..16]
         .to_owned()
+}
+
+/// The sheet's fields: the frame count, then every variation's fields, each as a marker that is
+/// empty when the field is not set.
+fn sheet_fields(payload: Payload, sheet: &SpriteSheet) -> Payload {
+    let payload = optional(
+        payload,
+        "slots",
+        sheet.sprite_width.map(|slots| slots.to_string()).as_deref(),
+    );
+    sheet.variations.iter().fold(payload, |payload, variation| {
+        let payload = optional(
+            payload,
+            "background",
+            variation.background.as_ref().map(Color::as_str),
+        );
+        let payload = optional(
+            payload,
+            "foreground",
+            variation.foreground.as_ref().map(Color::as_str),
+        );
+        let payload = optional(payload, "shape", variation.shape.map(Shape::as_str));
+        let payload = match &variation.border {
+            Some(border) => border_fields(payload, border),
+            None => payload.push("border"),
+        };
+        optional(
+            payload,
+            "font_size",
+            variation
+                .font_size
+                .map(|size| size.to_bits().to_string())
+                .as_deref(),
+        )
+    })
+}
+
+/// One field of the sheet: its marker, then its value when it is set.
+fn optional(payload: Payload, field: &str, value: Option<&str>) -> Payload {
+    match value {
+        Some(value) => payload.push(field).push(value),
+        None => payload.push(field),
+    }
+}
+
+/// A variation's border: its width, its radius and what colors it.
+fn border_fields(payload: Payload, border: &Border) -> Payload {
+    let payload = payload
+        .push("border")
+        .push(&border.size.to_string())
+        .push(&border.radius.to_string());
+    payload.push(border.color.identity())
 }
 
 struct Entry {

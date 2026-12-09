@@ -16,6 +16,8 @@ use laravel::testing::prelude::*;
 use laravel_rust_avatar::{AvatarManager, AvatarServiceProvider, InitialsOptions};
 
 #[cfg(feature = "hd")]
+use laravel::config::filesystems::LocalDisk;
+#[cfg(feature = "hd")]
 use laravel_rust_avatar::ImageFormat;
 
 #[tokio::test]
@@ -103,16 +105,28 @@ async fn php_environment_variables_reach_the_settings() {
 async fn the_jpeg_quality_variable_reaches_the_setting_and_the_bytes() {
     // PHP's `config-hd.php` reads `AVATAR_HD_JPG_QUALITY`.
     let jpeg_bytes = |quality: &'static str| {
+        // The file goes to a temporary disk, not to the crate's default storage directory.
+        let root = tempfile::TempDir::new().unwrap();
+        let directory = root.path().join("public");
         let app = support::app_builder()
             .with_env("AVATAR_HD_JPG_QUALITY", quality)
+            .with_config(move |config, _| {
+                config
+                    .filesystems
+                    .add_disk("avatars", LocalDisk::new(directory).public());
+                config
+                    .section_mut::<laravel_rust_avatar::AvatarSettings>()
+                    .hd
+                    .storage
+                    .disk = Some("avatars".into());
+            })
             .create();
         async move {
+            let _root = root;
             app.scope(async || {
                 let service = app.resolve::<laravel_rust_avatar::HdAvatarService>().await;
-                let hd = service.create("Jane Doe").unwrap();
-                let quality = service.config().quality.get(ImageFormat::Jpeg);
-                let options = laravel_rust_avatar::ExportOptions::new(ImageFormat::Jpeg).quality(quality);
-                hd.avatar().export_image(&options).unwrap().bytes().len()
+                let mut hd = service.create("Jane Doe").unwrap();
+                hd.export(ImageFormat::Jpeg).await.unwrap().size_bytes as usize
             })
             .await
         }

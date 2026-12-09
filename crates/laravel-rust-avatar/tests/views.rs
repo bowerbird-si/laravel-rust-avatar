@@ -11,8 +11,14 @@ mod support;
 
 use laravel::testing::prelude::*;
 use laravel::view::view;
-use laravel_rust_avatar::{AvatarConfig, AvatarFactory, Color, ImageFormat, Shape};
+use laravel_rust_avatar::{
+    AvatarConfig, AvatarFactory, AvatarServiceProvider, Color, ImageFormat, InitialsOptions, Shape,
+};
 use serde_json::{Value, json};
+use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering},
+};
 
 fn app() -> Application {
     support::app_builder().create()
@@ -156,6 +162,7 @@ async fn bad_options_are_template_errors_that_name_the_option() {
         ("tests::wrong-type", "`width` must be a whole number"),
         ("tests::over-limit", "dimension limit exceeded"),
         ("tests::over-limit-chars", "chars limit exceeded"),
+        ("tests::bool-width", "`width` must be a whole number"),
         ("tests::unknown-color", "nope"),
         ("tests::missing-name", "`name` is missing"),
     ];
@@ -165,4 +172,84 @@ async fn bad_options_are_template_errors_that_name_the_option() {
             .unwrap_err();
         assert!(error.to_string().contains(message), "{template}: {error}");
     }
+}
+
+#[tokio::test]
+async fn a_long_option_is_refused_before_it_is_copied() {
+    let app = app();
+    let family = "f".repeat(257);
+    let error = render(
+        &app,
+        "tests::long-family",
+        json!({"name": "Andi Budiman", "family": family}),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("`font_family` must be text of at most 256 bytes"),
+        "{error}"
+    );
+}
+
+#[tokio::test]
+async fn a_name_over_the_limit_is_refused_before_anything_is_made_for_it() {
+    // The initials generator counts its calls: a name that is too long never reaches it, as a
+    // string or as a record.
+    let calls = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::clone(&calls);
+    let provider = AvatarServiceProvider::new().generator(move |_: &str, _: &InitialsOptions| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        String::from("X")
+    });
+    let app = support::app_builder_with(provider).create();
+    let long = "a".repeat(16 * 1024 + 1);
+    for data in [json!({"name": long}), json!({"name": {"notes": long}})] {
+        let error = render(&app, "tests::three", data).await.unwrap_err();
+        assert!(error.to_string().contains("name"), "{error}");
+    }
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        0,
+        "nothing was made for a refused name"
+    );
+    render(&app, "tests::three", json!({"name": "Andi Budiman"}))
+        .await
+        .unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 3, "once per function");
+}
+
+#[tokio::test]
+async fn gravatar_parameters_are_bounded() {
+    // Sorting is work that grows with the square of the count, and a value is copied only once
+    // it is within the byte budget.
+    let app = app();
+    let error = render(&app, "tests::many-params", json!({"name": "Andi Budiman"}))
+        .await
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("gravatar parameters limit exceeded"),
+        "{error}"
+    );
+    let error = render(
+        &app,
+        "tests::long-param",
+        json!({"name": "Andi Budiman", "value": "v".repeat(4097)}),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("`k` is longer than 4096 bytes"),
+        "{error}"
+    );
+    let rendered = render(
+        &app,
+        "tests::long-param",
+        json!({"name": "Andi Budiman", "value": "identicon"}),
+    )
+    .await
+    .unwrap();
+    // The URL is a plain string, so the view escapes it like any string.
+    assert!(rendered.trim().ends_with("?k=identicon&amp;s=100"), "{rendered}");
 }

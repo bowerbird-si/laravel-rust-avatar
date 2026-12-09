@@ -152,6 +152,8 @@ impl AvatarManager {
     ///
     /// The same errors as [`AvatarManager::render`], or an empty or oversized sheet.
     pub async fn sprite_sheet(&self, avatar: &Avatar, sheet: &SpriteSheet) -> Result<RenderedImage, Error> {
+        // The sheet is checked before it is copied or a render slot is waited for.
+        avatar.check_sprite_sheet(sheet)?;
         let avatar = avatar.clone();
         let sheet = sheet.clone();
         self.offload(move || avatar.render_sprite_sheet(&sheet)).await
@@ -168,13 +170,14 @@ impl AvatarManager {
         sheet: &SpriteSheet,
         options: &ExportOptions,
     ) -> Result<EncodedImage, Error> {
+        avatar.check_sprite_sheet(sheet)?;
         let avatar = avatar.clone();
         let sheet = sheet.clone();
         let options = options.clone();
         self.offload(move || {
             avatar
                 .render_sprite_sheet(&sheet)?
-                .encode(options.format, Some(options.effective_quality()))
+                .encode(options.format, Some(options.encoder_quality()))
         })
         .await
     }
@@ -500,6 +503,27 @@ mod tests {
             manager.encode(&avatar, &options).await,
             Err(Error::Busy)
         ));
+        // A sheet over the limits is refused before a render slot is even waited for.
+        let sheet = SpriteSheet::new((0..65).map(|_| laravel_rust_avatar_core::Variation::new()));
+        for error in [
+            manager.sprite_sheet(&avatar, &sheet).await.err().unwrap(),
+            manager
+                .encode_sprite_sheet(&avatar, &sheet, &options)
+                .await
+                .err()
+                .unwrap(),
+        ] {
+            assert!(
+                matches!(
+                    error,
+                    Error::LimitExceeded {
+                        limit: laravel_rust_avatar_core::Limit::SpriteVariations,
+                        ..
+                    }
+                ),
+                "{error}"
+            );
+        }
         drop(held);
     }
 }

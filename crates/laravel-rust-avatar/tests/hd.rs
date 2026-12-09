@@ -116,6 +116,28 @@ fn keys(value: &impl serde::Serialize) -> Vec<String> {
     keys
 }
 
+/// The pixel size of an encoded image.
+fn dimensions(bytes: &[u8]) -> (u32, u32) {
+    let image = image::load_from_memory(bytes).expect("a decodable image");
+    (
+        image::GenericImageView::width(&image),
+        image::GenericImageView::height(&image),
+    )
+}
+
+/// The path of `avatar` stored as a JPEG at `quality`.
+async fn stored_jpeg(
+    service: &HdAvatarService,
+    avatar: &laravel_rust_avatar_core::Avatar,
+    quality: u8,
+) -> String {
+    service
+        .store_optimized(avatar, &ExportOptions::new(ImageFormat::Jpeg).quality(quality))
+        .await
+        .unwrap()
+        .path
+}
+
 /// The stored file's name on the disk, once `url` pointed at it.
 fn stored(disks: &Disks, url: &str) -> PathBuf {
     disks.path(&format!("avatars/{}", file_name(url)))
@@ -224,8 +246,7 @@ async fn cached_urls_are_written_once_per_image_and_size() {
             assert!(first.ends_with(&format!("/files/avatars/{name}")), "{first}");
             // The file is the avatar at the size its name says.
             let bytes = std::fs::read(stored(&disks, &first)).unwrap();
-            let image = laravel_rust_avatar_core::RenderedImage::decode(&bytes).unwrap();
-            assert_eq!((image.width(), image.height()), (128, 128));
+            assert_eq!(dimensions(&bytes), (128, 128));
             std::fs::write(stored(&disks, &first), b"marker").unwrap();
             assert_eq!(call().await.unwrap(), first);
             assert_eq!(
@@ -238,8 +259,7 @@ async fn cached_urls_are_written_once_per_image_and_size() {
             let medium = service.cached_url(&avatar, &sizes, &options, None).await.unwrap();
             assert!(file_name(&medium).ends_with("_medium.png"));
             let bytes = std::fs::read(stored(&disks, &medium)).unwrap();
-            let image = laravel_rust_avatar_core::RenderedImage::decode(&bytes).unwrap();
-            assert_eq!((image.width(), image.height()), (256, 256));
+            assert_eq!(dimensions(&bytes), (256, 256));
 
             let files = service
                 .export_responsive(&avatar, &sizes, &options)
@@ -360,6 +380,22 @@ async fn batches_over_the_limit_are_refused_before_anything_is_written() {
                 ),
                 "{error}"
             );
+            // The avatar and its six sizes are seven images: too many before the first is written.
+            for error in [
+                service.create_and_export("Alice", &options).await.unwrap_err(),
+                service.api_response("Alice", &options, None).await.unwrap_err(),
+            ] {
+                assert!(
+                    matches!(
+                        error,
+                        Error::LimitExceeded {
+                            limit: Limit::BatchSize,
+                            ..
+                        }
+                    ),
+                    "{error}"
+                );
+            }
             assert!(!disks.path("avatars").exists());
 
             let files = service
@@ -394,6 +430,65 @@ async fn batches_over_the_limit_are_refused_before_anything_is_written() {
             assert_eq!(list(&disks, "avatars").len(), 4);
         })
         .await;
+}
+
+#[tokio::test]
+async fn a_batch_of_stored_files_goes_to_the_storage_directory() {
+    // PHP's bulkExport() writes into a directory of the caller's choice. The port's replacement
+    // stores under the storage directory, as storeOptimized() does, not under the export path.
+    let disks = app(|settings| settings.hd.storage.directory = "stored".into());
+    disks
+        .app
+        .scope(async || {
+            let service = disks.service().await;
+            let files = service
+                .batch_store_optimized(&["Alice", "Bob"], &ExportOptions::new(ImageFormat::Png))
+                .await
+                .unwrap();
+            for file in &files {
+                assert!(
+                    file.path.starts_with("stored/Alice_") || file.path.starts_with("stored/Bob_"),
+                    "{}",
+                    file.path
+                );
+                assert!(disks.path(&file.path).exists());
+            }
+            assert_eq!(list(&disks, "stored").len(), 2);
+            assert!(!disks.path("avatars").exists(), "the export path stays empty");
+        })
+        .await;
+}
+
+async fn cached(avatars: Inject<HdAvatarService>) -> laravel::Result<String> {
+    let hd = avatars.create("Jane Doe")?;
+    Ok(hd.cached_url(ImageFormat::Png, Some("small")).await?)
+}
+
+#[tokio::test]
+async fn a_cached_url_follows_the_host_of_the_request() {
+    // The cache holds the file's path, not a URL: the URL is built from the disk on every
+    // call, so a second host never gets the first host's address.
+    let root = TempDir::new().unwrap();
+    let public = root.path().join("public");
+    let app = support::app_builder()
+        .with_config(move |config, _| {
+            config
+                .filesystems
+                .add_disk("avatars", LocalDisk::new(public).public().mount("/files"));
+            config.section_mut::<AvatarSettings>().hd.storage.disk = Some("avatars".into());
+        })
+        .with_routing(|routes, _| {
+            routes.routes(|route| {
+                route.get("/cached", cached);
+            });
+        })
+        .create();
+    let one = app.get("/cached").header("host", "one.example").await;
+    let two = app.get("/cached").header("host", "two.example").await;
+    let (one, two) = (one.text(), two.text());
+    assert!(one.contains("one.example/files/avatars/"), "{one}");
+    assert!(two.contains("two.example/files/avatars/"), "{two}");
+    assert_eq!(file_name(&one), file_name(&two), "one file serves both hosts");
 }
 
 #[tokio::test]
@@ -783,6 +878,15 @@ async fn a_file_is_named_after_what_the_encoder_receives() {
                 .await
                 .unwrap();
             assert_eq!(png.path, other.path);
+            // Two JPEG settings that the encoder treats alike are one file.
+            assert_eq!(
+                stored_jpeg(&service, avatar, 0).await,
+                stored_jpeg(&service, avatar, 1).await
+            );
+            assert_eq!(
+                stored_jpeg(&service, avatar, 100).await,
+                stored_jpeg(&service, avatar, 255).await
+            );
             // A sprite sheet's file follows its quality.
             let sheet = SpriteSheet::new([
                 Variation::new(),
@@ -827,8 +931,7 @@ async fn jpeg_files_follow_the_quality_setting() {
                 "JPEG files"
             );
             for bytes in [&soft, &sharp] {
-                let image = laravel_rust_avatar_core::RenderedImage::decode(bytes).unwrap();
-                assert_eq!((image.width(), image.height()), (128, 128));
+                assert_eq!(dimensions(bytes), (128, 128));
             }
             assert!(
                 soft.len() < sharp.len(),
@@ -1378,6 +1481,12 @@ async fn health_probes_leave_other_files_and_cache_entries_alone() {
             let service = disks.service().await;
             // A file with the probe's old, fixed name belongs to someone else.
             write(&disks.path("avatars/.avatar-health-check"), b"not ours", DAY);
+            // A cache entry named like a probe's belongs to someone else too.
+            let cache = laravel::cache::manager().default_store().unwrap();
+            cache
+                .put("avatar_health-sentinel", "keep", Duration::from_secs(600))
+                .await
+                .unwrap();
             let report = service.health_check().await;
             assert_eq!(report.status, HealthStatus::Healthy);
             assert_eq!(
@@ -1385,6 +1494,10 @@ async fn health_probes_leave_other_files_and_cache_entries_alone() {
                 b"not ours"
             );
             assert_eq!(list(&disks, "avatars"), ["avatars/.avatar-health-check"]);
+            assert_eq!(
+                cache.get::<String>("avatar_health-sentinel").await.unwrap(),
+                Some("keep".to_owned())
+            );
         })
         .await;
 }

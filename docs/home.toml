@@ -3,7 +3,7 @@
 
 tagline = "Initials avatars for Laravel for Rust: SVG, PNG, JPEG, WebP, base64 and Gravatar, ported from laravolt/avatar"
 lead = "Turn a name or an email address into an avatar: the initials on a colored circle or square. Its SVG is byte for byte the PHP package's for everything the PHP-generated fixtures cover, raster images come from a pure-Rust renderer, and the conformance suite compares both with fixtures that PHP itself generated."
-install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-avatar laravel-rust-avatar"
+install = "cargo add laravel-rust-avatar"
 
 [[feature]]
 title = "PHP is the oracle"

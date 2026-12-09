@@ -13,10 +13,11 @@ Add the package, render a first avatar from a name, then register the provider i
 
 ```toml
 [dependencies]
-laravel-rust-avatar = { git = "https://github.com/bowerbird-si/laravel-rust-avatar" }
+laravel-rust-avatar = "0.1"
 ```
 
-The package isn't released to crates.io yet, so it comes from git until the first release.
+The package is on crates.io. It re-exports its framework-free core, `laravel-rust-avatar-core`, so
+an application names this crate only.
 
 ## A first avatar
 

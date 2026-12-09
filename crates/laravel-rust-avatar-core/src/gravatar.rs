@@ -222,7 +222,8 @@ fn php_number(input: &str) -> Option<PhpNumber<'_>> {
             _ => (false, text),
         };
         let digits = digits.trim_start_matches('0');
-        if !digits.is_empty() {
+        // Only digits make an integer; `9-` passes the character filter and is no number.
+        if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
             return Some(PhpNumber::BigInt { negative, digits });
         }
     }
@@ -318,6 +319,15 @@ mod tests {
         assert!(matches!(php_number("1e5"), Some(super::PhpNumber::Float(_))));
         assert!(php_number("1e").is_none());
         assert!(php_number("0x1A").is_none());
+        for not_a_number in ["9-", "1-2", "-", "+", "9+"] {
+            assert!(php_number(not_a_number).is_none(), "{not_a_number}");
+            // What is no number compares as a string.
+            assert_eq!(
+                compare_keys(not_a_number, "9"),
+                not_a_number.as_bytes().cmp(b"9"),
+                "{not_a_number}"
+            );
+        }
     }
 
     #[test]

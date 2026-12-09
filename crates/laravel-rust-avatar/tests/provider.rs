@@ -100,16 +100,25 @@ async fn php_environment_variables_reach_the_settings() {
 
 #[cfg(feature = "hd")]
 #[tokio::test]
-async fn the_jpeg_quality_variable_reaches_the_setting() {
+async fn the_jpeg_quality_variable_reaches_the_setting_and_the_bytes() {
     // PHP's `config-hd.php` reads `AVATAR_HD_JPG_QUALITY`.
-    let app = support::app_builder()
-        .with_env("AVATAR_HD_JPG_QUALITY", "55")
-        .create();
-    app.scope(async || {
-        let service = app.resolve::<laravel_rust_avatar::HdAvatarService>().await;
-        assert_eq!(service.config().quality.get(ImageFormat::Jpeg), 55);
-    })
-    .await;
+    let jpeg_bytes = |quality: &'static str| {
+        let app = support::app_builder()
+            .with_env("AVATAR_HD_JPG_QUALITY", quality)
+            .create();
+        async move {
+            app.scope(async || {
+                let service = app.resolve::<laravel_rust_avatar::HdAvatarService>().await;
+                let hd = service.create("Jane Doe").unwrap();
+                let quality = service.config().quality.get(ImageFormat::Jpeg);
+                let options = laravel_rust_avatar::ExportOptions::new(ImageFormat::Jpeg).quality(quality);
+                hd.avatar().export_image(&options).unwrap().bytes().len()
+            })
+            .await
+        }
+    };
+    let (soft, sharp) = (jpeg_bytes("20").await, jpeg_bytes("95").await);
+    assert!(soft < sharp, "{soft} and {sharp} bytes");
 }
 
 #[test]

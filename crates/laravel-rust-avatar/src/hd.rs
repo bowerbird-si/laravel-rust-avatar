@@ -3,6 +3,7 @@
 //! PHP: `HDAvatarResponse`, `HDAvatar` and the `StorageOptimization` trait.
 
 use std::collections::{BTreeMap, HashMap};
+use std::fmt::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -85,6 +86,10 @@ impl std::fmt::Debug for HdAvatarService {
 
 impl HdAvatarService {
     /// A service that renders with `manager` and follows the HD settings `hd`.
+    ///
+    /// The export path and the storage directory in `hd` are checked when an operation first
+    /// uses them: an empty directory, or one with a `.` or `..` segment, makes that operation
+    /// return a configuration error, so no cleanup can list a disk's root.
     #[must_use]
     pub fn new(manager: AvatarManager, hd: HdConfig) -> Self {
         Self(Arc::new(Inner { manager, hd }))
@@ -110,6 +115,8 @@ impl HdAvatarService {
 
     /// The same service with other storage settings. PHP: `configureStorage()`,
     /// `setCompressionEnabled()` and `setMaxFileAge()`.
+    ///
+    /// As with [`HdAvatarService::new`], the directory is checked when an operation first uses it.
     #[must_use]
     pub fn with_storage(&self, storage: StorageConfig) -> Self {
         let mut hd = self.0.hd.clone();
@@ -215,7 +222,7 @@ impl HdAvatarService {
     /// # Errors
     ///
     /// The name is longer than the configured limit.
-    pub fn create(&self, name: impl Into<String>) -> Result<HdAvatar, Error> {
+    pub fn create(&self, name: impl AsRef<str>) -> Result<HdAvatar, Error> {
         let hd = &self.0.hd;
         let mut avatar = self.0.manager.create(name)?;
         if hd.enabled {
@@ -478,15 +485,15 @@ impl HdAvatarService {
     }
 
     /// The cache key of a stored file's URL: the configured cache prefix, then a digest of the
-    /// file's identity and of where it is stored.
+    /// file's full identity and of where it is stored.
     fn url_cache_key(&self, avatar: &Avatar, options: &ExportOptions) -> String {
         let storage = self.storage();
-        let payload = format!(
-            "{}|{}|{}",
-            file_hash(avatar, options),
-            disk_name(storage),
-            storage.directory
-        );
+        let payload = Payload::new()
+            .push("url")
+            .push(&image_identity(avatar, options))
+            .push(&disk_name(storage))
+            .push(&storage.directory)
+            .digest();
         format!(
             "{}url_{}",
             self.0.manager.config().cache.key_prefix,
@@ -761,6 +768,8 @@ impl HdAvatarService {
         sheet: &SpriteSheet,
         options: &ExportOptions,
     ) -> Result<StoredFile, Error> {
+        // The sheet is checked before anything is named, stored or drawn for it.
+        avatar.check_sprite_sheet(sheet)?;
         let filename = format!(
             "{}_sprite_{}_{}.{}",
             sanitize_storage_name(avatar.name()),
@@ -935,13 +944,17 @@ impl HdAvatarService {
         let Ok(directory) = self.directory() else {
             return false;
         };
-        // A probe of this call alone: nothing else writes or removes this file.
+        // A probe of this call alone: nothing else writes or removes this file. A backend may
+        // commit a write that it reports as failed, so the file is removed after every attempt
+        // to write it.
         let path = format!("{directory}/.avatar-health-{}", laravel::str::random(16));
-        if !make_directory(&disk, &path).await.is_ok() || !disk.put(&path, b"ok".to_vec()).await.is_ok() {
+        if !make_directory(&disk, &path).await.is_ok() {
             return false;
         }
+        let written = disk.put(&path, b"ok".to_vec()).await.is_ok();
         let exists = disk.exists(&path).await.is_ok_and(|exists| exists);
-        disk.delete(&path).await.is_ok() && exists
+        let removed = disk.delete(&path).await.is_ok();
+        written && exists && removed
     }
 
     async fn cache_functional(&self) -> bool {
@@ -1212,30 +1225,58 @@ fn checked_directory<'a>(directory: &'a str, what: &str) -> Result<&'a str, Erro
     )))
 }
 
-/// The hash in a stored file's name: the avatar's content and the encoder settings, so two
+/// Fields joined with their byte lengths, so no field can be mistaken for part of the next one.
+struct Payload(String);
+
+impl Payload {
+    fn new() -> Self {
+        Self(String::new())
+    }
+
+    fn push(mut self, field: &str) -> Self {
+        let _ = write!(self.0, "{}:{field}", field.len());
+        self
+    }
+
+    /// The SHA-256 of the fields, as 64 hexadecimal characters.
+    fn digest(self) -> String {
+        hex(&Sha256::digest(self.0.as_bytes()))
+    }
+}
+
+/// The quality the encoder is given; `None` for a format that ignores it. PNG and WebP are
+/// written lossless, so their quality setting changes no byte.
+fn jpeg_quality(options: &ExportOptions) -> Option<u8> {
+    (options.format == ImageFormat::Jpeg).then(|| options.effective_quality())
+}
+
+/// What a stored image is made of, as a digest: the avatar's full render digest, the format, and
+/// the quality the encoder uses.
+fn image_identity(avatar: &Avatar, options: &ExportOptions) -> String {
+    Payload::new()
+        .push("image")
+        .push(&avatar.content_digest())
+        .push(options.format.extension())
+        .push(&jpeg_quality(options).map_or_else(String::new, |quality| quality.to_string()))
+        .digest()
+}
+
+/// The hash in a stored file's name: the first 16 characters of the image's identity, so two
 /// encodings of one avatar never share a file.
 fn file_hash(avatar: &Avatar, options: &ExportOptions) -> String {
-    digest(format!(
-        "{}|{}|{:?}",
-        avatar.content_hash(),
-        options.format.extension(),
-        options.quality
-    ))
+    image_identity(avatar, options)[..16].to_owned()
 }
 
 /// The hash in a sprite sheet's file name: the avatar, the sheet and the encoder settings.
 fn sprite_hash(avatar: &Avatar, sheet: &SpriteSheet, options: &ExportOptions) -> String {
-    digest(format!(
-        "{}|{:?}|{}|{:?}",
-        avatar.content_hash(),
-        sheet,
-        options.format.extension(),
-        options.quality
-    ))
-}
-
-fn digest(payload: String) -> String {
-    hex(&Sha256::digest(payload.as_bytes()))[..16].to_owned()
+    Payload::new()
+        .push("sprite")
+        .push(&avatar.content_digest())
+        .push(&format!("{sheet:?}"))
+        .push(options.format.extension())
+        .push(&jpeg_quality(options).map_or_else(String::new, |quality| quality.to_string()))
+        .digest()[..16]
+        .to_owned()
 }
 
 struct Entry {

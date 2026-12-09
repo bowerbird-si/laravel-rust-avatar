@@ -155,6 +155,7 @@ async fn bad_options_are_template_errors_that_name_the_option() {
         ("tests::unknown-shape", "hexagon"),
         ("tests::wrong-type", "`width` must be a whole number"),
         ("tests::over-limit", "dimension limit exceeded"),
+        ("tests::over-limit-chars", "chars limit exceeded"),
         ("tests::unknown-color", "nope"),
         ("tests::missing-name", "`name` is missing"),
     ];

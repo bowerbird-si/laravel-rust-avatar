@@ -2,9 +2,10 @@
 
 use std::sync::Arc;
 
+use crate::error::Error;
 use laravel::view::minijinja::value::{Kwargs, Value, ValueKind};
 use laravel::view::minijinja::{Environment, Error as TemplateError, ErrorKind};
-use laravel_rust_avatar_core::{Avatar, AvatarFactory, BorderColor, Color, ImageFormat, Shape};
+use laravel_rust_avatar_core::{Avatar, AvatarFactory, BorderColor, Color, ImageFormat, Limit, Shape};
 use tokio::sync::Semaphore;
 
 type SharedFactory = Arc<Result<AvatarFactory, String>>;
@@ -102,7 +103,9 @@ fn avatar(factory: &SharedFactory, name: Value, options: &Kwargs) -> Result<Avat
         Err(message) => return Err(template(&format!("the avatar settings are invalid: {message}"))),
     };
     let name = name.as_str().map_or_else(|| name.to_string(), str::to_owned);
-    let mut avatar = factory.create(name);
+    let mut avatar = factory
+        .try_create(name)
+        .map_err(|error| template(&error.to_string()))?;
     avatar
         .check_limits()
         .map_err(|error| template(&error.to_string()))?;
@@ -149,6 +152,16 @@ fn avatar(factory: &SharedFactory, name: Value, options: &Kwargs) -> Result<Avat
         avatar = avatar.set_border_radius(radius);
     }
     if let Some(chars) = unsigned(options, "chars")? {
+        // The initials are made again for the new count, so one over the limit is refused first.
+        let max = avatar.config().limits.max_chars;
+        if chars > max {
+            let error = Error::LimitExceeded {
+                limit: Limit::Chars,
+                actual: u64::from(chars),
+                max: u64::from(max),
+            };
+            return Err(template(&error.to_string()));
+        }
         avatar = avatar.set_chars(chars);
     }
     if let Some(size) = number(options, "font_size")? {

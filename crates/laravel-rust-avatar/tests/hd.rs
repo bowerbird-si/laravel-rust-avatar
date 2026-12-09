@@ -222,6 +222,10 @@ async fn cached_urls_are_written_once_per_image_and_size() {
             assert_eq!(size, "small");
             assert!(is_hash(hash), "{first}");
             assert!(first.ends_with(&format!("/files/avatars/{name}")), "{first}");
+            // The file is the avatar at the size its name says.
+            let bytes = std::fs::read(stored(&disks, &first)).unwrap();
+            let image = laravel_rust_avatar_core::RenderedImage::decode(&bytes).unwrap();
+            assert_eq!((image.width(), image.height()), (128, 128));
             std::fs::write(stored(&disks, &first), b"marker").unwrap();
             assert_eq!(call().await.unwrap(), first);
             assert_eq!(
@@ -233,6 +237,9 @@ async fn cached_urls_are_written_once_per_image_and_size() {
             // `medium` is the default size.
             let medium = service.cached_url(&avatar, &sizes, &options, None).await.unwrap();
             assert!(file_name(&medium).ends_with("_medium.png"));
+            let bytes = std::fs::read(stored(&disks, &medium)).unwrap();
+            let image = laravel_rust_avatar_core::RenderedImage::decode(&bytes).unwrap();
+            assert_eq!((image.width(), image.height()), (256, 256));
 
             let files = service
                 .export_responsive(&avatar, &sizes, &options)
@@ -369,6 +376,21 @@ async fn batches_over_the_limit_are_refused_before_anything_is_written() {
                 .await
                 .unwrap();
             assert_eq!(stored.len(), 2);
+            // One file per name, in the order of the names.
+            let names: Vec<String> = stored
+                .iter()
+                .map(|file| {
+                    file.path
+                        .rsplit('/')
+                        .next()
+                        .unwrap()
+                        .split('_')
+                        .next()
+                        .unwrap()
+                        .to_owned()
+                })
+                .collect();
+            assert_eq!(names, ["Alice", "Bob"]);
             assert_eq!(list(&disks, "avatars").len(), 4);
         })
         .await;
@@ -658,6 +680,32 @@ async fn export_stats_count_the_export_path_and_storage_stats_the_storage_direct
 }
 
 #[tokio::test]
+async fn export_stats_and_cleanup_read_the_export_path_on_the_storage_disk() {
+    // PHP reads the export path on the application's default disk. The port keeps everything HD
+    // on one disk, the configured storage disk: what another disk holds under the same path is
+    // neither counted nor removed.
+    let disks = app(|settings| settings.hd.storage.disk = Some("private".into()));
+    write(&disks.path("avatars/public.png"), &[0; 2048], 40 * DAY);
+    let private = disks.root.path().join("private");
+    write(&private.join("avatars/private.png"), &[0; 1024], 40 * DAY);
+    disks
+        .app
+        .scope(async || {
+            let service = disks.service().await;
+            let stats = service.export_stats().await.unwrap();
+            assert_eq!((stats.file_count, stats.total_size_bytes), (1, 1024));
+            let report = service.cleanup(30 * DAY).await.unwrap();
+            assert_eq!(report.old_files, ["avatars/private.png"]);
+            assert!(
+                disks.path("avatars/public.png").exists(),
+                "another disk is never touched"
+            );
+            assert!(!private.join("avatars/private.png").exists());
+        })
+        .await;
+}
+
+#[tokio::test]
 async fn stored_files_and_cache_keys_follow_every_input() {
     let disks = app(|settings| settings.avatar.cache.key_prefix = "app_".into());
     disks
@@ -702,6 +750,229 @@ async fn stored_files_and_cache_keys_follow_every_input() {
                 digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit()),
                 "{key}"
             );
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_file_is_named_after_what_the_encoder_receives() {
+    let disks = app(|_| {});
+    disks
+        .app
+        .scope(async || {
+            let service = disks.service().await;
+            let avatar = service.create("Jane Doe").unwrap();
+            let avatar = avatar.avatar();
+            // The default JPEG quality and the same quality given explicitly are one encoding.
+            let default = service
+                .store_optimized(avatar, &ExportOptions::new(ImageFormat::Jpeg))
+                .await
+                .unwrap();
+            let explicit = service
+                .store_optimized(avatar, &ExportOptions::new(ImageFormat::Jpeg).quality(90))
+                .await
+                .unwrap();
+            assert_eq!(default.path, explicit.path);
+            // A quality the format ignores is no part of the name.
+            let png = service
+                .store_optimized(avatar, &ExportOptions::new(ImageFormat::Png))
+                .await
+                .unwrap();
+            let other = service
+                .store_optimized(avatar, &ExportOptions::new(ImageFormat::Png).quality(10))
+                .await
+                .unwrap();
+            assert_eq!(png.path, other.path);
+            // A sprite sheet's file follows its quality.
+            let sheet = SpriteSheet::new([
+                Variation::new(),
+                Variation::new().background(Color::parse("#ff0000").unwrap()),
+            ]);
+            let soft = service
+                .create_sprite_sheet(avatar, &sheet, &ExportOptions::new(ImageFormat::Jpeg).quality(30))
+                .await
+                .unwrap();
+            let sharp = service
+                .create_sprite_sheet(avatar, &sheet, &ExportOptions::new(ImageFormat::Jpeg).quality(80))
+                .await
+                .unwrap();
+            assert_ne!(soft.path, sharp.path);
+            assert_ne!(
+                std::fs::read(disks.path(&soft.path)).unwrap(),
+                std::fs::read(disks.path(&sharp.path)).unwrap()
+            );
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn jpeg_files_follow_the_quality_setting() {
+    let disks = app(|_| {});
+    disks
+        .app
+        .scope(async || {
+            let service = disks.service().await;
+            let bytes_on_disk = |url: &str| std::fs::read(stored(&disks, url)).unwrap();
+            let size_on_disk = |url: &str| std::fs::metadata(stored(&disks, url)).unwrap().len();
+
+            // A cached URL at quality 20 is a smaller JPEG of the same size than one at 95.
+            let mut hd = service.create("Jane Doe").unwrap();
+            hd = hd.set_quality(ImageFormat::Jpeg, 20);
+            let soft_url = hd.cached_url(ImageFormat::Jpeg, Some("small")).await.unwrap();
+            hd = hd.set_quality(ImageFormat::Jpeg, 95);
+            let sharp_url = hd.cached_url(ImageFormat::Jpeg, Some("small")).await.unwrap();
+            let (soft, sharp) = (bytes_on_disk(&soft_url), bytes_on_disk(&sharp_url));
+            assert!(
+                soft.starts_with(&[0xff, 0xd8]) && sharp.starts_with(&[0xff, 0xd8]),
+                "JPEG files"
+            );
+            for bytes in [&soft, &sharp] {
+                let image = laravel_rust_avatar_core::RenderedImage::decode(bytes).unwrap();
+                assert_eq!((image.width(), image.height()), (128, 128));
+            }
+            assert!(
+                soft.len() < sharp.len(),
+                "{} and {} bytes",
+                soft.len(),
+                sharp.len()
+            );
+
+            // The API's main and responsive files use the quality of the request's options.
+            let soft = service
+                .api_response(
+                    "Jane Doe",
+                    &ExportOptions::new(ImageFormat::Jpeg).quality(20),
+                    None,
+                )
+                .await
+                .unwrap();
+            let sharp = service
+                .api_response(
+                    "Jane Doe",
+                    &ExportOptions::new(ImageFormat::Jpeg).quality(95),
+                    None,
+                )
+                .await
+                .unwrap();
+            assert!(
+                size_on_disk(&soft.data.avatar.url) < size_on_disk(&sharp.data.avatar.url),
+                "the main file"
+            );
+            for (name, soft_url) in &soft.data.avatar.responsive_urls {
+                let sharp_url = &sharp.data.avatar.responsive_urls[name];
+                assert_ne!(soft_url, sharp_url, "{name}");
+                assert!(
+                    size_on_disk(soft_url) < size_on_disk(sharp_url),
+                    "{name}: the file at quality 20 is smaller"
+                );
+            }
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn payloads_carry_their_documented_keys() {
+    // The keys of each payload, as `serde_json` writes them, so a renamed field can't pass.
+
+    fn json(value: &impl serde::Serialize) -> serde_json::Value {
+        serde_json::to_value(value).unwrap()
+    }
+    let disks = app(|_| {});
+    disks
+        .app
+        .scope(async || {
+            let service = disks.service().await;
+            let info = json(&service.create("Jane Doe").unwrap().info());
+            assert_eq!(
+                keys(&info),
+                [
+                    "configuration",
+                    "dimensions",
+                    "estimated_file_sizes",
+                    "hash",
+                    "initials",
+                    "name",
+                    "performance",
+                    "styling"
+                ]
+            );
+            assert_eq!(keys(&info["dimensions"]), ["height", "width"]);
+            assert_eq!(
+                keys(&info["styling"]),
+                ["background", "border", "font_size", "foreground", "shape"]
+            );
+            assert_eq!(keys(&info["styling"]["border"]), ["color", "radius", "size"]);
+            assert_eq!(
+                keys(&info["configuration"]),
+                ["export_path", "hd_enabled", "responsive_sizes"]
+            );
+            assert_eq!(
+                keys(&info["configuration"]["responsive_sizes"]["small"]),
+                ["font_size", "height", "width"]
+            );
+            assert_eq!(keys(&info["performance"]), ["cache_enabled", "storage_disk"]);
+
+            let response = json(
+                &service
+                    .api_response("Jane Doe", &ExportOptions::new(ImageFormat::Png), None)
+                    .await
+                    .unwrap(),
+            );
+            assert_eq!(keys(&response), ["data", "success", "timestamp"]);
+            assert_eq!(keys(&response["data"]), ["avatar", "metadata"]);
+            assert_eq!(
+                keys(&response["data"]["avatar"]),
+                ["initials", "name", "placeholder", "responsive_urls", "url"]
+            );
+            assert_eq!(
+                keys(&response["data"]["metadata"]),
+                ["cache_key", "dimensions", "format", "hash", "size"]
+            );
+
+            let health = json(&service.health_check().await);
+            assert_eq!(keys(&health), ["checks", "statistics", "status", "warnings"]);
+            assert_eq!(
+                keys(&health["checks"]),
+                [
+                    "cache_functional",
+                    "export_formats_supported",
+                    "storage_accessible",
+                    "within_storage_limits"
+                ]
+            );
+
+            let export = json(
+                &service
+                    .create_and_export("Jane Doe", &ExportOptions::new(ImageFormat::Png))
+                    .await
+                    .unwrap(),
+            );
+            assert_eq!(
+                keys(&export),
+                ["format", "metadata", "name", "responsive_urls", "url"]
+            );
+            assert_eq!(
+                keys(&export["metadata"]),
+                ["background", "font_size", "foreground", "hash", "height", "width"]
+            );
+            let batch = json(
+                &service
+                    .batch_create_and_export(&["Jane Doe"], &ExportOptions::new(ImageFormat::Png))
+                    .await
+                    .unwrap(),
+            );
+            assert!(batch.is_array() && batch.as_array().unwrap().len() == 1);
+
+            let formats = json(
+                &service
+                    .export_all_formats(service.create("Jane Doe").unwrap().avatar())
+                    .await
+                    .unwrap(),
+            );
+            assert!(formats.is_array() && formats.as_array().unwrap().len() == 3);
+            for entry in formats.as_array().unwrap() {
+                assert_eq!(keys(entry), ["cached_url", "format", "url"]);
+            }
         })
         .await;
 }

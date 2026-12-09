@@ -91,9 +91,10 @@ impl AvatarManager {
     /// ```
     /// # Errors
     ///
-    /// The name is longer than the configured limit.
-    pub fn create(&self, name: impl Into<String>) -> Result<Avatar, Error> {
-        let avatar = self.factory.create(name);
+    /// The name is longer than the configured limit, which is checked before anything is computed
+    /// for the name.
+    pub fn create(&self, name: impl AsRef<str>) -> Result<Avatar, Error> {
+        let avatar = self.factory.try_create(name)?;
         avatar.check_limits()?;
         Ok(avatar)
     }

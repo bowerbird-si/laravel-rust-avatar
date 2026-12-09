@@ -278,7 +278,7 @@ async fn image_responses_carry_phps_headers() {
 }
 
 #[tokio::test]
-async fn a_public_response_is_kept_for_a_year_and_a_private_one_has_no_expires() {
+async fn a_public_response_is_kept_for_a_year_and_a_no_store_one_has_no_expires() {
     let app = app();
     app.travel_to(laravel::time::Timestamp::from_second(1_700_000_000).unwrap());
     app.get("/public")

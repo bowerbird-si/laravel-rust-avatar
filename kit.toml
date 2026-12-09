@@ -2,8 +2,8 @@
 # `kit upgrade` updates [kit]; the rest is yours. Reference: the kit's README.
 
 [kit]
-version = "0.3.6"
-commit = "046431d9881ecb6df5c1f49927120ac78da2af93"
+version = "0.3.13"
+commit = "4957c6f251380a5e6335617773fd0c2a6bf5096e"
 
 [package]
 name = "laravel-rust-avatar"

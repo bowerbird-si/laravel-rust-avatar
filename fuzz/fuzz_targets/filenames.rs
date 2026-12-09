@@ -9,10 +9,12 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     for sanitized in [sanitize_filename(name), sanitize_storage_name(name)] {
-        // A name can't choose a directory, or name a traversal segment.
+        // A name can't choose a directory, name a traversal segment, or put a control character
+        // in a file name.
         assert!(!sanitized.contains(['/', '\\']), "{sanitized:?}");
         assert!(sanitized != "." && sanitized != "..", "{sanitized:?}");
         assert!(sanitized.len() <= 400, "{sanitized:?}");
         assert!(!sanitized.is_empty(), "{sanitized:?}");
+        assert!(!sanitized.chars().any(char::is_control), "{sanitized:?}");
     }
 });

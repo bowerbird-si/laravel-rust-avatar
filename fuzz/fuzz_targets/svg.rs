@@ -37,6 +37,7 @@ fuzz_target!(|data: &[u8]| {
         .set_border(u32::from(style & 0x0f), color(style >> 5))
         .set_border_radius(u32::from(*family) & 0x1f)
         .set_chars(u32::from(*height) % 5)
+        .set_font_size(f64::from(style >> 3) + 8.0)
         .set_responsive(style & 0x80 != 0);
     if family & 1 != 0 {
         avatar = avatar.set_font_family(name);
@@ -55,10 +56,12 @@ fuzz_target!(|data: &[u8]| {
             "stray `<` at {at} in {svg}"
         );
     }
-    // XML 1.0 forbids the other control characters.
+    // XML 1.0 allows none of the C0 controls but tab, line feed and carriage return, and no
+    // U+FFFE or U+FFFF.
     assert!(
-        !svg.bytes()
-            .any(|byte| byte < 0x20 && byte != b'\t' && byte != b'\n' && byte != b'\r'),
+        !svg.chars().any(|c| {
+            (c as u32) < 0x20 && !matches!(c, '\t' | '\n' | '\r') || matches!(c, '\u{FFFE}' | '\u{FFFF}')
+        }),
         "{svg}"
     );
 });

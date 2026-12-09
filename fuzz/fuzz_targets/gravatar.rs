@@ -20,15 +20,6 @@ fuzz_target!(|data: &[u8]| {
     while let (Some(key), Some(value)) = (fields.next(), fields.next()) {
         params.push((key, value));
     }
-    let Ok(factory) = AvatarFactory::new(AvatarConfig::laravel_defaults()) else {
-        return;
-    };
-    let avatar = factory
-        .create(name)
-        .set_dimension(u32::from(*width) * 73, u32::from(*width) * 73);
-    if avatar.check_limits().is_err() {
-        return;
-    }
     // Keys are compared after the fact, so keep to keys that need no percent-encoding.
     if *width == 0
         || params.iter().any(|(key, _)| {
@@ -38,12 +29,17 @@ fuzz_target!(|data: &[u8]| {
     {
         return;
     }
-    let mut expected: Vec<String> = params.iter().map(|(key, _)| key.clone()).collect();
-    expected.push("s".to_owned());
-    expected.sort_unstable();
-    expected.dedup();
+    let Ok(factory) = AvatarFactory::new(AvatarConfig::laravel_defaults()) else {
+        return;
+    };
+    let avatar = factory
+        .create(name)
+        .set_dimension(u32::from(*width) * 73, u32::from(*width) * 73);
+    if avatar.check_limits().is_err() {
+        return;
+    }
 
-    let url = avatar.to_gravatar_with(params);
+    let url = avatar.to_gravatar_with(params.iter().cloned());
     const ORIGIN: &str = "https://www.gravatar.com/avatar/";
     let (hash, query) = url.split_once('?').unwrap_or((&url, ""));
     let Some(hash) = hash.strip_prefix(ORIGIN) else {
@@ -52,23 +48,40 @@ fuzz_target!(|data: &[u8]| {
     assert_eq!(hash.len(), 64, "{url}");
     assert!(hash.bytes().all(|byte| byte.is_ascii_hexdigit()), "{url}");
 
-    // Each parameter is one `key=value` pair; no value can add, replace or cut a parameter.
-    let mut keys = Vec::new();
+    // Every parameter is one `key=value` pair, and every value is the one that was passed. Of two
+    // values for one key the last stays, and a parameter's `s` replaces the width.
+    let mut expected: Vec<(String, String)> = vec![("s".to_owned(), (u32::from(*width) * 73).to_string())];
+    for (key, value) in &params {
+        let entry = (key.clone(), percent_encode(value));
+        match expected.iter_mut().find(|(k, _)| *k == entry.0) {
+            Some((_, slot)) => *slot = entry.1,
+            None => expected.push(entry),
+        }
+    }
+    expected.sort_unstable();
+    let mut actual: Vec<(String, String)> = Vec::new();
     for pair in query.split('&').filter(|pair| !pair.is_empty()) {
-        let Some((key, value)) = pair.split_once('=') else {
-            panic!("{url}");
-        };
-        // An empty key stays, as PHP's http_build_query keeps it.
+        let (key, value) = pair.split_once('=').expect("a key=value pair");
         for part in [key, value] {
             assert!(!part.contains(['&', '=', '#', ' ']), "{url}");
             assert!(!part.bytes().any(|byte| byte < 0x20 || byte == 0x7f), "{url}");
         }
-        keys.push(key);
+        actual.push((key.to_owned(), value.to_owned()));
     }
-    // Every key appears once, and only the keys that were passed and the width's `s`.
-    let mut unique: Vec<String> = keys.iter().map(|key| (*key).to_owned()).collect();
-    unique.sort_unstable();
-    unique.dedup();
-    assert_eq!(unique.len(), keys.len(), "{url}");
-    assert_eq!(unique, expected, "{url}");
+    actual.sort_unstable();
+    assert_eq!(actual, expected, "{url}");
 });
+
+/// The RFC 3986 encoding the port uses for query keys and values.
+fn percent_encode(input: &str) -> String {
+    input
+        .bytes()
+        .map(|byte| {
+            if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
+                (byte as char).to_string()
+            } else {
+                format!("%{byte:02X}")
+            }
+        })
+        .collect()
+}

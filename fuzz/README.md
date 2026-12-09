@@ -6,15 +6,19 @@ input and fails on a panic, a hang or a sanitizer report. The targets are in `fu
 | Target | Runs | Fails when |
 | --- | --- | --- |
 | `color` | `Color::parse`, `BorderColor` and `Shape` parsing | an accepted color can carry markup or a CSS function, or doesn't parse again |
-| `filenames` | `sanitize_filename` and `sanitize_storage_name` | a separator, a `..` segment or a control character survives |
-| `initials` | `DefaultGenerator::make`, with ASCII and full Unicode casing | the same input gives different initials, or the initials aren't cut from the name |
-| `svg` | `Avatar::to_svg` with every setter, using the input as the name and as the `font-family` | the SVG isn't well-formed XML, or a control character XML forbids survives |
-| `gravatar` | `to_gravatar_with` with any parameters | a value can add, replace or cut a parameter, or the URL leaves `gravatar.com` |
+| `filenames` | `sanitize_filename` and `sanitize_storage_name` | a separator, a `..` segment or a control character survives, or the result is empty |
+| `initials` | `DefaultGenerator::make`, with ASCII and full Unicode casing | the same input gives different initials, an accepted name gives more initials than `length`, or, without transliteration or casing, the initials aren't the name's own characters in order |
+| `svg` | `Avatar::to_svg` for dimensions, shape, colors, border, `chars`, font size, `font-family` and `responsive`, with the input as the name and as the `font-family` | the SVG isn't the avatar's own markup (a stray `<`), or holds a character XML 1.0 forbids |
+| `gravatar` | `to_gravatar_with` with any name and any parameters whose keys need no encoding | the URL leaves `gravatar.com`, a value can add, replace or cut a parameter, or a value in the URL isn't the one that was passed |
 | `font` | `Font::from_bytes`, then rendering with the font | the font parser panics or reads out of bounds |
+
+These targets check properties of the output. They don't parse the SVG with an XML parser, and they
+cover the theme setter only through the conformance suite.
 
 ## Running
 
 ```sh
+mkdir -p fuzz/findings/<target>
 cargo +nightly fuzz run <target> fuzz/findings/<target> fuzz/corpus/<target> -- -max_total_time=120
 ```
 

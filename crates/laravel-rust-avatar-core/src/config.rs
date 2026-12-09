@@ -861,10 +861,11 @@ pub struct RenderLimits {
     pub max_font_size: u32,
     /// Maximum number of initials (default `16`). Each one is a glyph to rasterize.
     pub max_chars: u32,
-    /// Maximum number of Gravatar parameters (default `32`). They are sorted, which is work that
-    /// grows with the square of the count.
+    /// Maximum number of Gravatar parameters (default `32`), the width's `s` included. They are
+    /// sorted, which is work that grows with the square of the count.
     pub max_gravatar_params: usize,
-    /// Maximum bytes in the keys and values of the Gravatar parameters together (default `4096`).
+    /// Maximum bytes in the keys and values of the Gravatar parameters together (default
+    /// `4096`), the width's `s` included.
     pub max_gravatar_bytes: usize,
 }
 

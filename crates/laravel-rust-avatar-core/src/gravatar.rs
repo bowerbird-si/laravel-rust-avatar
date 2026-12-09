@@ -43,31 +43,26 @@ where
         bytes = 1 + value.len();
         attributes.push(("s".to_owned(), value));
     }
+    let mut from_caller = false;
     for (key, value) in params {
+        from_caller = true;
         let (key, value) = (key.as_ref(), value.as_ref());
         let replaced = attributes.iter().position(|(k, _)| k == key);
-        if replaced.is_none() && attributes.len() >= limits.max_gravatar_params {
-            return Err(Error::LimitExceeded {
-                limit: Limit::GravatarParams,
-                actual: attributes.len() as u64 + 1,
-                max: limits.max_gravatar_params as u64,
-            });
-        }
-        let previous = replaced.map_or(0, |at| attributes[at].1.len());
-        let total = bytes - previous + key.len() + value.len();
-        if total > limits.max_gravatar_bytes {
-            return Err(Error::LimitExceeded {
-                limit: Limit::GravatarBytes,
-                actual: total as u64,
-                max: limits.max_gravatar_bytes as u64,
-            });
-        }
+        // An entry that is replaced gives back the bytes of its value; its key stays counted.
+        let total = bytes - replaced.map_or(0, |at| attributes[at].1.len())
+            + value.len()
+            + if replaced.is_some() { 0 } else { key.len() };
+        within_limits(limits, attributes.len() + usize::from(replaced.is_none()), total)?;
         bytes = total;
         let entry = (key.to_owned(), value.to_owned());
         match replaced {
             Some(at) => attributes[at].1 = entry.1,
             None => attributes.push(entry),
         }
+    }
+    // With nothing from the caller, the width's `s` is the whole set.
+    if !from_caller {
+        within_limits(limits, attributes.len(), bytes)?;
     }
 
     // A stable insertion sort gives PHP's `ksort()` order. Its comparisons can contradict each
@@ -82,6 +77,25 @@ where
     }
 
     Ok(render(name, attributes))
+}
+
+/// `Err` when `count` parameters of `bytes` together are past either Gravatar limit.
+fn within_limits(limits: &RenderLimits, count: usize, bytes: usize) -> Result<(), Error> {
+    if count > limits.max_gravatar_params {
+        return Err(Error::LimitExceeded {
+            limit: Limit::GravatarParams,
+            actual: count as u64,
+            max: limits.max_gravatar_params as u64,
+        });
+    }
+    if bytes > limits.max_gravatar_bytes {
+        return Err(Error::LimitExceeded {
+            limit: Limit::GravatarBytes,
+            actual: bytes as u64,
+            max: limits.max_gravatar_bytes as u64,
+        });
+    }
+    Ok(())
 }
 
 /// The URL of `name`'s Gravatar with no parameters but the width's `s`.
@@ -414,6 +428,75 @@ mod tests {
         assert_eq!(
             url(&[("d", "https://example.com/fallback.png?a=1&b=2")]),
             "https://www.gravatar.com/avatar/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881?d=https%3A%2F%2Fexample.com%2Ffallback.png%3Fa%3D1%26b%3D2&s=100"
+        );
+    }
+
+    #[test]
+    fn the_widths_s_is_a_parameter() {
+        const URL: &str = "https://www.gravatar.com/avatar/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881";
+        // With nothing from the caller, the width's `s` is the whole set.
+        let none: [(&str, &str); 0] = [];
+        let few = RenderLimits {
+            max_gravatar_params: 0,
+            ..RenderLimits::default()
+        };
+        let error = gravatar_url("x", 100, &few, none).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                Error::LimitExceeded {
+                    limit: Limit::GravatarParams,
+                    actual: 1,
+                    max: 0
+                }
+            ),
+            "{error}"
+        );
+        let three = RenderLimits {
+            max_gravatar_bytes: 3,
+            ..RenderLimits::default()
+        };
+        let error = gravatar_url("x", 100, &three, none).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                Error::LimitExceeded {
+                    limit: Limit::GravatarBytes,
+                    actual: 4,
+                    max: 3
+                }
+            ),
+            "{error}"
+        );
+        let four = RenderLimits {
+            max_gravatar_bytes: 4,
+            ..RenderLimits::default()
+        };
+        assert_eq!(
+            gravatar_url("x", 100, &four, none).unwrap(),
+            format!("{URL}?s=100")
+        );
+        // A caller's value that replaces it is charged for itself: `s` and `100` are four
+        // bytes, and a shorter value fits where the width's didn't.
+        assert_eq!(
+            gravatar_url("x", 100, &four, [("s", "100")]).unwrap(),
+            format!("{URL}?s=100")
+        );
+        let error = gravatar_url("x", 100, &three, [("s", "100")]).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                Error::LimitExceeded {
+                    limit: Limit::GravatarBytes,
+                    actual: 4,
+                    max: 3
+                }
+            ),
+            "{error}"
+        );
+        assert_eq!(
+            gravatar_url("x", 100, &three, [("s", "50")]).unwrap(),
+            format!("{URL}?s=50")
         );
     }
 }

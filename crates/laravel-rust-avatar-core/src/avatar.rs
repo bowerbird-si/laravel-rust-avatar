@@ -462,7 +462,8 @@ impl Avatar {
     ///
     /// The parameters stay within two of the [`RenderLimits`](crate::RenderLimits):
     /// [`max_gravatar_params`](crate::RenderLimits::max_gravatar_params) of them, together at
-    /// most [`max_gravatar_bytes`](crate::RenderLimits::max_gravatar_bytes) long.
+    /// most [`max_gravatar_bytes`](crate::RenderLimits::max_gravatar_bytes) long. The width's
+    /// `s` is one of them, alone when the caller passes none.
     ///
     /// PHP equivalent: `Avatar::toGravatar($param)`.
     ///

@@ -159,13 +159,13 @@ is a bug, a licence problem, or cannot be expressed in safe Rust; every `diverge
   accepts). Invalid UTF-8 cannot be passed: Rust strings are always valid UTF-8, where PHP
   substitutes U+FFFD.
 - **Gravatar query parameters are percent-encoded, bounded and sorted as PHP's `ksort()` sorts
-  them**: numbers as numbers, two integers of `i64` range exactly, and the rest as floats, with
-  PHP's own tie-breaks for numbers that are equal as floats. PHP concatenates
+  them**, with PHP's rules for numeric keys: integers exactly, an integer beyond `i64` beyond
+  every one that fits, and the strings themselves where PHP compares them. PHP concatenates
   keys and values raw and takes any number of them; the port answers with
-  `Error::LimitExceeded` past `max_gravatar_params` keys or `max_gravatar_bytes` bytes. A key set
-  whose comparisons contradict each other (a numeric key, a non-numeric one and a third key)
-  gets the order of a stable insertion sort; PHP's order for such a set depends on its sort
-  algorithm.
+  `Error::LimitExceeded` past `max_gravatar_params` keys or `max_gravatar_bytes` bytes, the
+  width's `s` included. A key set whose comparisons contradict each other (a numeric key, a
+  non-numeric one and a third key) gets the order of a stable insertion sort; PHP's order for
+  such a set depends on its sort algorithm.
 - **Sizes are whole pixels.** A side is a whole number of pixels: a zero height means a square,
   and a negative or fractional side can't be given, where PHP stores any value and casts it when
   it draws.

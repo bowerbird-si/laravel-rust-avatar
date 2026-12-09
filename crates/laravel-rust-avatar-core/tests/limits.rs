@@ -8,7 +8,7 @@
 
 use laravel_rust_avatar_core::{
     AvatarConfig, AvatarFactory, Color, Error, InitialsGenerator, InitialsOptions, Limit, RenderLimits,
-    SpriteSheet, Variation, WatermarkOptions,
+    SpriteSheet, Variation, WatermarkOptions, WatermarkPosition,
 };
 use std::sync::{
     Arc,
@@ -201,6 +201,39 @@ fn a_watermark_is_bounded() {
         ),
         "{error}"
     );
+}
+
+#[test]
+fn a_glyph_far_outside_the_canvas_is_skipped() {
+    // A font size near `u32::MAX` passes a limit set that high. Such glyphs have boxes far
+    // outside `i32`: they are skipped like any glyph off the canvas, not an overflow.
+    let limits = RenderLimits::default().max_font_size(u32::MAX);
+    let avatars = AvatarFactory::new(AvatarConfig::laravel_defaults().limits(limits)).expect("config");
+    let plain = avatars.create("Citra").render().expect("render");
+    for (text, position) in [
+        ("_", WatermarkPosition::TopLeft),
+        ("__", WatermarkPosition::TopRight),
+        ("AB", WatermarkPosition::Center),
+        ("A_", WatermarkPosition::BottomLeft),
+        ("AA", WatermarkPosition::BottomRight),
+    ] {
+        let options = WatermarkOptions::new(text).position(position).font_size(3.0e9);
+        let image = avatars
+            .create("Citra")
+            .render_with_watermark(&options)
+            .expect("a watermark off the canvas is skipped");
+        assert_eq!(image.rgba(), plain.rgba(), "{text} {position:?}");
+    }
+    // The initials go the same way: at two such font sizes the image is the same, because no
+    // glyph is drawn at either.
+    let at = |font_size: f64| {
+        avatars
+            .create("Citra")
+            .set_font_size(font_size)
+            .render()
+            .expect("render")
+    };
+    assert_eq!(at(3.0e9).rgba(), at(3.5e9).rgba());
 }
 
 #[test]

@@ -473,31 +473,70 @@ const GLYPH_AREA_EMS: f32 = 9.0;
 /// the default budget of a whole image.
 const MAX_GLYPH_PIXELS: f32 = 4_194_304.0;
 
-/// Whether the glyph with pixel box `bb`, moved so that its floor is at (`left`, `top`), is
-/// drawn on the `w × h` canvas: the box must be a positive number of pixels that meets the
-/// canvas, and rasterizing it must stay within budget.
+/// Where the glyph with pixel box `bb` is drawn when its floor goes to (`left`, `top`) on the
+/// `w × h` canvas: `None` when the box isn't a positive number of pixels that meets the canvas,
+/// or when rasterizing it would exceed the budget.
 ///
 /// A glyph is rasterized whole before it is clipped, so its pixel box is the memory it takes. An
 /// ordinary glyph covers about one em square; one that covers more than [`GLYPH_AREA_EMS`] em
 /// squares comes from a font whose outline coordinates reach far outside its em square, and
 /// [`MAX_GLYPH_PIXELS`] bounds what a large scale can add to that.
-fn rasterizable(left: i32, top: i32, bb: ab_glyph::Rect, scale: ab_glyph::PxScale, w: i32, h: i32) -> bool {
+fn rasterizable(
+    left: i64,
+    top: i64,
+    bb: ab_glyph::Rect,
+    scale: ab_glyph::PxScale,
+    w: i64,
+    h: i64,
+) -> Option<(i64, i64)> {
     let width = bb.max.x.ceil() - bb.min.x.floor();
     let height = bb.max.y.ceil() - bb.min.y.floor();
     if !(width.is_finite() && height.is_finite() && bb.min.x.is_finite() && bb.min.y.is_finite())
         || width <= 0.0
         || height <= 0.0
     {
-        return false;
+        return None;
     }
-    // `left` and `top` already hold the box's floor. The sums saturate, so no box overflows.
-    let (x, y) = (i64::from(left), i64::from(top));
-    let (w, h) = (i64::from(w), i64::from(h));
-    if x.saturating_add(width as i64) <= 0 || y.saturating_add(height as i64) <= 0 || x >= w || y >= h {
-        return false;
+    // The sums saturate, so no box overflows, however far out a large scale puts it.
+    if left.saturating_add(width as i64) <= 0
+        || top.saturating_add(height as i64) <= 0
+        || left >= w
+        || top >= h
+    {
+        return None;
     }
     let area = width * height;
-    area.is_finite() && area <= MAX_GLYPH_PIXELS && area <= GLYPH_AREA_EMS * scale.x * scale.y
+    (area.is_finite() && area <= MAX_GLYPH_PIXELS && area <= GLYPH_AREA_EMS * scale.x * scale.y)
+        .then_some((left, top))
+}
+
+/// Draws the glyph with its pixel box's floor at (`ox`, `oy`), and nothing outside
+/// `clip_circle`, a `(cx, cy, radius)`.
+fn draw_glyph(
+    canvas: &mut RgbaImage,
+    glyph: ab_glyph::OutlinedGlyph,
+    ox: i64,
+    oy: i64,
+    color: [u8; 4],
+    clip_circle: Option<(f32, f32, f32)>,
+) {
+    let w = i64::from(canvas.width());
+    let h = i64::from(canvas.height());
+    glyph.draw(|gx, gy, cov| {
+        let px = ox + i64::from(gx);
+        let py = oy + i64::from(gy);
+        let inside_clip =
+            clip_circle.is_none_or(|(cx, cy, r)| (px as f32 + 0.5 - cx).hypot(py as f32 + 0.5 - cy) <= r);
+        if px >= 0 && py >= 0 && px < w && py < h && inside_clip {
+            let a = ((f32::from(color[3]) * cov.clamp(0.0, 1.0)).round()) as u8;
+            if a > 0 {
+                blend_over(
+                    canvas.get_pixel_mut(px as u32, py as u32),
+                    [color[0], color[1], color[2], a],
+                );
+            }
+        }
+    });
 }
 
 /// Draws `text` with its ink centered on the canvas. `clip_circle` is `(cx, cy, radius)`:
@@ -551,35 +590,18 @@ fn draw_centered_text(
     let text_cy = (min_y + max_y) / 2.0;
     let target_cx = (canvas.width() as f32) / 2.0;
     let target_cy = (canvas.height() as f32) / 2.0;
-    let dx = (target_cx - text_cx).round() as i32;
-    let dy = (target_cy - text_cy).round() as i32;
-
-    let w = canvas.width() as i32;
-    let h = canvas.height() as i32;
+    // A large font size puts the box far outside `i32`, so the placement is summed in `i64`.
+    let dx = (target_cx - text_cx).round() as i64;
+    let dy = (target_cy - text_cy).round() as i64;
+    let w = i64::from(canvas.width());
+    let h = i64::from(canvas.height());
     for og in outlined {
         let bb = og.px_bounds();
-        let left = bb.min.x.floor() as i32 + dx;
-        let top = bb.min.y.floor() as i32 + dy;
-        if !rasterizable(left, top, bb, scale, w, h) {
-            continue;
+        let left = (bb.min.x.floor() as i64).saturating_add(dx);
+        let top = (bb.min.y.floor() as i64).saturating_add(dy);
+        if let Some((ox, oy)) = rasterizable(left, top, bb, scale, w, h) {
+            draw_glyph(canvas, og, ox, oy, color, clip_circle);
         }
-        let ox = left;
-        let oy = top;
-        og.draw(|gx, gy, cov| {
-            let px = ox + gx as i32;
-            let py = oy + gy as i32;
-            let inside_clip =
-                clip_circle.is_none_or(|(cx, cy, r)| (px as f32 + 0.5 - cx).hypot(py as f32 + 0.5 - cy) <= r);
-            if px >= 0 && py >= 0 && px < w && py < h && inside_clip {
-                let a = ((f32::from(color[3]) * cov.clamp(0.0, 1.0)).round()) as u8;
-                if a > 0 {
-                    blend_over(
-                        canvas.get_pixel_mut(px as u32, py as u32),
-                        [color[0], color[1], color[2], a],
-                    );
-                }
-            }
-        });
     }
 }
 
@@ -614,39 +636,24 @@ fn draw_text_at(
         prev_id = Some(id);
     }
 
-    let w = canvas.width() as i32;
-    let h = canvas.height() as i32;
+    let w = i64::from(canvas.width());
+    let h = i64::from(canvas.height());
     // Clamp so right-edge watermarks stay visible inside the canvas.
     let origin_x = if anchor_x + max_x > canvas.width() as f32 {
         (anchor_x - max_x).max(0.0)
     } else {
         anchor_x
     };
-    let ox_base = origin_x.round() as i32;
-    let oy_base = anchor_y.round() as i32;
+    let ox_base = origin_x.round() as i64;
+    let oy_base = anchor_y.round() as i64;
 
     for og in outlined {
         let bb = og.px_bounds();
-        let left = bb.min.x.floor() as i32 + ox_base;
-        let top = bb.min.y.floor() as i32 + oy_base;
-        if !rasterizable(left, top, bb, scale, w, h) {
-            continue;
+        let left = (bb.min.x.floor() as i64).saturating_add(ox_base);
+        let top = (bb.min.y.floor() as i64).saturating_add(oy_base);
+        if let Some((ox, oy)) = rasterizable(left, top, bb, scale, w, h) {
+            draw_glyph(canvas, og, ox, oy, color, None);
         }
-        let ox = left;
-        let oy = top;
-        og.draw(|gx, gy, cov| {
-            let px = ox + gx as i32;
-            let py = oy + gy as i32;
-            if px >= 0 && py >= 0 && px < w && py < h {
-                let a = ((f32::from(color[3]) * cov.clamp(0.0, 1.0)).round()) as u8;
-                if a > 0 {
-                    blend_over(
-                        canvas.get_pixel_mut(px as u32, py as u32),
-                        [color[0], color[1], color[2], a],
-                    );
-                }
-            }
-        });
     }
 }
 
@@ -745,58 +752,47 @@ mod tests {
     fn a_glyph_is_drawn_only_when_it_meets_the_canvas_and_fits_the_budget() {
         let scale = ab_glyph::PxScale { x: 48.0, y: 48.0 };
         let one_em = 48.0 * 48.0;
-        // On the canvas, about one em square.
-        assert!(rasterizable(10, 10, rect(0.0, 0.0, 40.0, 50.0), scale, 100, 100));
+        // On the canvas, about one em square: drawn where its floor is.
+        assert_eq!(
+            rasterizable(10, 10, rect(0.0, 0.0, 40.0, 50.0), scale, 100, 100),
+            Some((10, 10))
+        );
         // Wholly outside, on every side.
         for (left, top) in [(-50, 10), (100, 10), (10, -60), (10, 100)] {
-            let on_canvas = rasterizable(left, top, rect(0.0, 0.0, 40.0, 50.0), scale, 100, 100);
-            assert!(!on_canvas, "{left},{top}");
+            assert_eq!(
+                rasterizable(left, top, rect(0.0, 0.0, 40.0, 50.0), scale, 100, 100),
+                None,
+                "{left},{top}"
+            );
         }
         // More than the budget of em squares, and bounds that aren't numbers.
         let too_tall = GLYPH_AREA_EMS * one_em / 40.0 + 1.0;
-        assert!(!rasterizable(
-            0,
-            0,
-            rect(0.0, 0.0, 40.0, too_tall),
-            scale,
-            100,
-            100
-        ));
+        assert_eq!(
+            rasterizable(0, 0, rect(0.0, 0.0, 40.0, too_tall), scale, 100, 100),
+            None
+        );
         // Within nine em squares of a huge scale, but over the absolute ceiling.
         let huge = ab_glyph::PxScale { x: 1.0e6, y: 1.0e6 };
-        assert!(!rasterizable(
-            0,
-            0,
-            rect(0.0, 0.0, 4096.0, 4096.0),
-            huge,
-            100,
-            100
-        ));
-        // A box so far out and so wide that plain `i32` sums would overflow, and an empty one.
-        assert!(!rasterizable(
-            i32::MAX,
-            0,
-            rect(0.0, 0.0, 1.0e30, 50.0),
-            scale,
-            100,
-            100
-        ));
-        assert!(!rasterizable(0, 0, rect(10.0, 10.0, 10.0, 10.0), scale, 100, 100));
-        assert!(!rasterizable(
-            0,
-            0,
-            rect(0.0, 0.0, f32::NAN, 50.0),
-            scale,
-            100,
-            100
-        ));
-        assert!(!rasterizable(
-            0,
-            0,
-            rect(0.0, 0.0, 40.0, f32::INFINITY),
-            scale,
-            100,
-            100
-        ));
+        assert_eq!(
+            rasterizable(0, 0, rect(0.0, 0.0, 4096.0, 4096.0), huge, 100, 100),
+            None
+        );
+        // A box so far out and so wide that the sums leave `i64`, and an empty one.
+        assert_eq!(
+            rasterizable(i64::MAX, 0, rect(0.0, 0.0, 1.0e30, 50.0), scale, 100, 100),
+            None
+        );
+        assert_eq!(
+            rasterizable(0, 0, rect(10.0, 10.0, 10.0, 10.0), scale, 100, 100),
+            None
+        );
+        assert_eq!(
+            rasterizable(0, 0, rect(0.0, 0.0, f32::NAN, 50.0), scale, 100, 100),
+            None
+        );
+        assert_eq!(
+            rasterizable(0, 0, rect(0.0, 0.0, 40.0, f32::INFINITY), scale, 100, 100),
+            None
+        );
     }
 }

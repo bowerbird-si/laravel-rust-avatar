@@ -129,9 +129,10 @@ example the name and the size. See the [Cookbook](cookbook.md#an-avatar-route).
 the hash is the SHA-256 of the trimmed, ASCII-lowercased name, as PHP 8 does. A width other than
 zero adds `?s=<width>`. `to_gravatar_with([("d", "identicon"), ("r", "pg")])` adds parameters and
 returns a `Result`: a parameter named `s` replaces the width. Keys are sorted as PHP's `ksort()`
-sorts them, numeric keys as numbers, and keys and values are percent-encoded where PHP writes them
-raw. A set past `limits.max_gravatar_params` keys or `limits.max_gravatar_bytes` bytes is an
-`Error::LimitExceeded`, because sorting grows with the square of the count.
+sorts them, numbers as numbers (exactly when both are integers of `i64` range), and keys and
+values are percent-encoded where PHP writes them raw. A set past
+`limits.max_gravatar_params` keys or `limits.max_gravatar_bytes` bytes is an `Error::LimitExceeded`,
+because sorting grows with the square of the count.
 
 Gravatar never sees a name of yours that you don't put in the URL's hash. To use Gravatar only when
 it has an image for the address, call `to_gravatar_with([("d", "404")])` and check for a `404` yourself.

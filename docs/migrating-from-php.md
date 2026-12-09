@@ -63,7 +63,7 @@ PHP's HD classes take a config array and return arrays or throw. Rust has one se
 | PHP | Rust |
 | --- | --- |
 | `new HDAvatarResponse($config)`, `->createHD($name)` | `service.create(name)?`, an `HdAvatar` |
-| `->setHDMode(false)`, `->setQuality('png', 80)`, `->setResponsiveSize('tiny', 32, 32, 12)` | `hd.set_hd_mode(false)`, `hd.set_quality(ImageFormat::Png, 80)`, `hd.set_responsive_size("tiny", ResponsiveSize::new(32).font_size(12.0))` |
+| `->setHDMode(false)`, `->setQuality('jpg', 80)`, `->setResponsiveSize('tiny', 32, 32, 12)` | `hd.set_hd_mode(false)`, `hd.set_quality(ImageFormat::Jpeg, 80)`, `hd.set_responsive_size("tiny", ResponsiveSize::new(32).font_size(12.0))` |
 | `->export('png')`, `->exportMultiple(['png', 'jpg'])` | `hd.export(ImageFormat::Png).await?`, `hd.export_multiple(&[..]).await?`, returning the stored files |
 | `->exportResponsive('png')` | `hd.export_responsive(ImageFormat::Png).await?` |
 | `->getExportedFiles()`, `->clearExportedFiles()` | `hd.exported_files()`, `hd.clear_exported_files()` |
@@ -132,6 +132,16 @@ Every `diverged` row of `parity.toml`, with what to do instead:
   `unhealthy`. `getAvatarInfo()` returns the current initials.
 - **Hashes are SHA-256, not MD5**: file names (16 hex characters instead of 8), cache keys and the
   `ETag`.
+- **Image responses are private by default.** PHP's HD `toResponse()` sends
+  `Cache-Control: public, max-age=31536000`; the port sends `private, max-age=86400` unless you
+  choose `ResponseOptions::public_for_one_year()`.
+- **HD files live on one disk.** `cleanup()`, `export_stats()` and the storage methods all use the
+  configured storage disk (`hd.storage.disk`), where PHP's `cleanup()` and `getStorageStats()` read
+  the export path on the default disk.
+- **Bulk and responsive exports are separate methods.** `bulkExport()` becomes
+  `batch_store_optimized` (files under the export path, not a directory of your choice) or
+  `batch_create_and_export`; `exportResponsiveSizes()` becomes `export_responsive_sizes`, which
+  returns the images, or `export_responsive`, which writes them.
 - **A font that can't be read is an error.** PHP's `setFont()` silently keeps the previous font
   when the path isn't a file; `Font::from_path` returns the error.
 - **Only Open Sans Bold is bundled.** laravolt/avatar's `rockwell.ttf` is proprietary. Configure

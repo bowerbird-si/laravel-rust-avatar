@@ -20,10 +20,13 @@ A name never reaches a file path, a template or a URL unescaped.
 ## What the package enforces
 
 - **Limits before allocation.** A name longer than `limits.max_name_bytes`, a side over
-  `limits.max_dimension`, more pixels than `limits.max_pixels`, a font file over
+  `limits.max_dimension`, more pixels than `limits.max_pixels`, a font size over
+  `limits.max_font_size`, more initials than `limits.max_chars`, a font file over
   `limits.max_font_bytes`, a sprite sheet with more variations than
   `limits.max_sprite_variations`, and a batch longer than `limits.max_batch_size` are refused with
-  `Error::LimitExceeded` before anything is drawn. They answer `422`.
+  `Error::LimitExceeded` before anything is drawn. They answer `422`. A name is checked before
+  anything is computed for it, and a glyph is drawn only when its pixel box meets the canvas and
+  covers no more than nine em squares.
 - **Bounded rendering.** At most `max_renders` images are rasterized at a time, on the blocking
   thread pool, so one request can't take every thread. A render that waits 10 seconds for a slot
   fails with `Error::Busy` (`503`) instead of queueing without end.

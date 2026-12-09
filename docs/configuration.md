@@ -60,7 +60,7 @@ let builder = Application::configure().with_config(|config, _| {
 | --- | --- | --- |
 | `enabled` | `true` | Whether a new HD avatar is 512 × 512 with font size 192. |
 | `width`, `height`, `font_size` | `512`, `512`, `192.0` | The HD size. |
-| `quality` | PNG 95, JPEG 90, WebP 85 | The encoder quality per format. |
+| `quality` | PNG 95, JPEG 90, WebP 85 | The encoder quality per format. Only JPEG uses it: PNG and WebP are written lossless. |
 | `export_path` | `avatars` | Where `HdAvatar::export` writes, relative to the disk's root. |
 | `responsive_sizes` | `thumbnail` 64, `small` 128, `medium` 256, `large` 512, `xl` 768, `xxl` 1024 | The named sizes of the HD functions. |
 | `storage` | see [HD storage](hd-storage.md) | The disk, the directory and the quotas of the stored files. |

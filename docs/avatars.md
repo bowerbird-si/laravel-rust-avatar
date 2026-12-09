@@ -104,13 +104,15 @@ async fn card(avatars: Inject<AvatarManager>) -> laravel::Result<String> {
 ```
 
 The template function `avatar_base64` doesn't use the cache: it draws on the thread that renders
-the template. For a page with many avatars, or for caching, pass the manager's result to the view.
+the template, under the same render limit. When every slot is taken it fails the template at
+once, where the manager waits up to ten seconds and then answers `503`. For a page with many
+avatars, or for caching, pass the manager's result to the view.
 
 ## Image responses
 
 `AvatarManager::to_response` returns the encoded image as a response with `Content-Type`,
 `Cache-Control`, `Expires`, `Last-Modified` and an `ETag`; a `no-store` response has no `Expires`.
-`ResponseOptions` sets the format, the quality and the caching:
+`ResponseOptions` sets the format, the JPEG quality and the caching:
 
 | Options | `Cache-Control` | Use |
 | --- | --- | --- |

@@ -156,6 +156,40 @@ impl AvatarManager {
         self.offload(move || avatar.render_sprite_sheet(&sheet)).await
     }
 
+    /// Renders a sprite sheet and encodes it, both on the blocking thread pool.
+    ///
+    /// # Errors
+    ///
+    /// The same errors as [`AvatarManager::sprite_sheet`], or encoding failed.
+    pub async fn encode_sprite_sheet(
+        &self,
+        avatar: &Avatar,
+        sheet: &SpriteSheet,
+        options: &ExportOptions,
+    ) -> Result<EncodedImage, Error> {
+        let avatar = avatar.clone();
+        let sheet = sheet.clone();
+        let options = options.clone();
+        self.offload(move || {
+            avatar
+                .render_sprite_sheet(&sheet)?
+                .encode(options.format, Some(options.effective_quality()))
+        })
+        .await
+    }
+
+    /// Renders and encodes a PNG data URI in one blocking job, so the encoding runs off the
+    /// request thread like the rendering.
+    async fn data_uri(&self, avatar: &Avatar) -> Result<String, Error> {
+        let avatar = avatar.clone();
+        self.offload(move || {
+            avatar
+                .render()
+                .and_then(|image| image.to_data_uri(ImageFormat::Png))
+        })
+        .await
+    }
+
     /// The avatar as a `data:image/png;base64,...` URI, cached. PHP: `Avatar::toBase64()` and
     /// `Avatar::__toString()`.
     ///
@@ -170,14 +204,14 @@ impl AvatarManager {
     pub async fn to_base64(&self, avatar: &Avatar) -> Result<String, Error> {
         let cache = &self.factory.config().cache;
         if !cache.enabled {
-            return Ok(self.render(avatar).await?.to_data_uri(ImageFormat::Png)?);
+            return self.data_uri(avatar).await;
         }
         let repository = self.repository()?;
         let key = avatar.cache_key();
         if let Some(cached) = Self::cached(&repository, &key).await? {
             return Ok(cached);
         }
-        let uri = self.render(avatar).await?.to_data_uri(ImageFormat::Png)?;
+        let uri = self.data_uri(avatar).await?;
         repository
             .put(&key, &uri, cache.duration)
             .await
@@ -338,6 +372,8 @@ impl ResponseOptions {
     /// The response for `image` at `now`: the bytes with `Content-Type`, `Cache-Control`,
     /// `Expires`, `Last-Modified` and a quoted `ETag` of the bytes.
     pub fn respond(self, image: &EncodedImage, now: laravel::time::ZonedDateTime) -> Response {
+        // The date headers say GMT: a time in another zone is converted first.
+        let now = now.with_time_zone(laravel::time::tz::TimeZone::UTC);
         let etag = format!("\"{}\"", hex(&Sha256::digest(image.bytes())));
         let mut headers = vec![
             ("content-type".to_owned(), image.content_type().to_owned()),
@@ -440,6 +476,17 @@ mod tests {
         assert_eq!(response.headers()["expires"], "Tue, 14 Nov 2023 22:13:20 GMT");
     }
 
+    #[tokio::test]
+    async fn a_time_in_another_zone_gives_the_same_headers() {
+        let png = image(ImageFormat::Png);
+        let utc = ResponseOptions::new(ImageFormat::Png).respond(&png, at(1_700_000_000));
+        let brussels = laravel::time::Timestamp::from_second(1_700_000_000)
+            .unwrap()
+            .to_zoned_datetime(laravel::time::tz::TimeZone::get("Europe/Brussels").unwrap());
+        let zoned = ResponseOptions::new(ImageFormat::Png).respond(&png, brussels);
+        assert_eq!(zoned.headers(), utc.headers());
+        assert_eq!(utc.headers()["last-modified"], "Tue, 14 Nov 2023 22:13:20 GMT");
+    }
     #[tokio::test(flavor = "current_thread", start_paused = true)]
     async fn a_taken_render_pool_answers_busy() {
         let renders = Arc::new(Semaphore::new(1));

@@ -61,6 +61,29 @@ async fn keyword_options_are_the_setters() {
 }
 
 #[tokio::test]
+async fn height_alone_keeps_the_width() {
+    let app = app();
+    let rendered = render(&app, "tests::height", json!({"name": "Andi Budiman"}))
+        .await
+        .unwrap();
+    let expected = factory().create("Andi Budiman").set_dimension(100, 48).to_svg();
+    assert_eq!(rendered.trim(), expected);
+}
+
+#[tokio::test]
+async fn the_theme_goes_first_so_an_explicit_option_wins() {
+    let app = app();
+    let rendered = render(&app, "tests::theme", json!({"name": "Andi Budiman"}))
+        .await
+        .unwrap();
+    assert!(rendered.contains("fill=\"#123456\""), "{rendered}");
+    // On its own the theme does change the colors.
+    let themed = factory().create("Andi Budiman").set_theme("grayscale-light");
+    assert!(!themed.to_svg().contains("fill=\"#123456\""));
+    assert_ne!(themed.to_svg(), factory().create("Andi Budiman").to_svg());
+}
+
+#[tokio::test]
 async fn base64_function_renders_a_png_data_uri_on_the_calling_thread() {
     let app = app();
     let rendered = render(&app, "tests::base64", json!({"name": "Andi Budiman"}))
@@ -131,6 +154,7 @@ async fn bad_options_are_template_errors_that_name_the_option() {
         ("tests::unknown-option", "unknown keyword argument 'colour'"),
         ("tests::unknown-shape", "hexagon"),
         ("tests::wrong-type", "`width` must be a whole number"),
+        ("tests::over-limit", "dimension limit exceeded"),
         ("tests::unknown-color", "nope"),
         ("tests::missing-name", "`name` is missing"),
     ];

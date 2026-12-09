@@ -66,8 +66,9 @@ pub use crate::error::Error;
 #[cfg(feature = "hd")]
 pub use crate::hd::{
     ApiResponse, AvatarData, AvatarExport, AvatarInfo, AvatarSummary, BorderInfo, CleanupReport, Dimensions,
-    ExportMetadata, FormatExport, HdAvatar, HdAvatarService, HealthReport, HealthStatus, InfoConfiguration,
-    OptimizationReport, Performance, ResponseMetadata, ResponsiveSizeInfo, StorageStats, StoredFile, Styling,
+    ExportMetadata, ExportPathStats, FormatExport, HdAvatar, HdAvatarService, HealthReport, HealthStatus,
+    InfoConfiguration, OptimizationReport, OptimizationSummary, Performance, ResponseMetadata,
+    ResponsiveSizeInfo, StorageStats, StoredFile, Styling,
 };
 pub use crate::manager::{AvatarManager, CacheControl, ResponseOptions};
 pub use crate::provider::AvatarServiceProvider;

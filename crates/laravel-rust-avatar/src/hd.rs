@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use laravel::cache::Repository;
 use laravel::http::Response;
 use laravel::storage::Disk;
 use laravel::stream::TryStreamExt;
@@ -122,6 +123,17 @@ impl HdAvatarService {
         &self.0.hd.export_path
     }
 
+    /// The storage directory. Cleanup lists everything under it, so it must be a relative path
+    /// of plain segments.
+    fn directory(&self) -> Result<&str, Error> {
+        checked_directory(&self.storage().directory, "storage directory")
+    }
+
+    /// The export path, with the same rule as the storage directory.
+    fn export_directory(&self) -> Result<&str, Error> {
+        checked_directory(self.export_path(), "export path")
+    }
+
     /// The responsive size called `name`.
     ///
     /// # Errors
@@ -159,6 +171,7 @@ impl HdAvatarService {
         path: &str,
         options: &ExportOptions,
     ) -> Result<StoredFile, Error> {
+        avatar.check_limits()?;
         make_directory(disk, path).await?;
         let image = self.0.manager.encode(avatar, options).await?;
         disk.put(path, image.bytes().to_vec())
@@ -224,14 +237,13 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// Rendering or writing failed.
+    /// The export path is invalid, or rendering or writing failed.
     pub async fn export(&self, avatar: &Avatar, options: &ExportOptions) -> Result<StoredFile, Error> {
-        let now = laravel::now();
         let path = format!(
             "{}/{}_{}.{}",
-            self.export_path(),
-            avatar.content_hash(),
-            now.timestamp().as_second(),
+            self.export_directory()?,
+            file_hash(avatar, options),
+            laravel::now().timestamp().as_second(),
             options.format.extension()
         );
         self.write(&self.disk()?, avatar, &path, options).await
@@ -242,13 +254,15 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// Rendering or writing any size failed.
+    /// The batch of sizes is longer than the configured limit, the export path is invalid, or
+    /// rendering or writing any size failed.
     pub async fn export_responsive(
         &self,
         avatar: &Avatar,
         sizes: &ResponsiveSizes,
         options: &ExportOptions,
     ) -> Result<Vec<StoredFile>, Error> {
+        self.check_batch(sizes.len())?;
         let disk = self.disk()?;
         let now = laravel::now().timestamp().as_second();
         let mut files = Vec::with_capacity(sizes.len());
@@ -256,8 +270,8 @@ impl HdAvatarService {
             let sized = sized(avatar.clone(), size);
             let path = format!(
                 "{}/{}_{}_{}.{}",
-                self.export_path(),
-                sized.content_hash(),
+                self.export_directory()?,
+                file_hash(&sized, options),
                 name,
                 now,
                 options.format.extension()
@@ -273,29 +287,30 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// Rendering or writing failed, or the disk has no URL.
+    /// No responsive size has that name, the export path is invalid, rendering or writing
+    /// failed, or the disk has no URL.
     pub async fn cached_url(
         &self,
         avatar: &Avatar,
         sizes: &ResponsiveSizes,
-        format: ImageFormat,
+        options: &ExportOptions,
         size: Option<&str>,
     ) -> Result<String, Error> {
         let size = size.unwrap_or("medium");
-        let avatar = sizes
-            .get(size)
-            .map_or_else(|| avatar.clone(), |size| sized(avatar.clone(), size));
+        let Some(dimensions) = sizes.get(size) else {
+            return Err(Error::UnknownResponsiveSize(size.to_owned()));
+        };
+        let avatar = sized(avatar.clone(), dimensions);
         let path = format!(
             "{}/{}_{}.{}",
-            self.export_path(),
-            avatar.content_hash(),
+            self.export_directory()?,
+            file_hash(&avatar, options),
             size,
-            format.extension()
+            options.format.extension()
         );
         let disk = self.disk()?;
         if !disk.exists(&path).await.map_err(Error::storage)? {
-            let options = ExportOptions::new(format);
-            self.write(&disk, &avatar, &path, &options).await?;
+            self.write(&disk, &avatar, &path, options).await?;
         }
         self.url(&disk, &path).await
     }
@@ -315,12 +330,13 @@ impl HdAvatarService {
     ) -> Result<Vec<StoredFile>, Error> {
         self.check_batch(names.len())?;
         let size = size.unwrap_or("medium");
+        let Some(dimensions) = sizes.get(size) else {
+            return Err(Error::UnknownResponsiveSize(size.to_owned()));
+        };
         let mut files = Vec::with_capacity(names.len());
         for name in names {
             let hd = self.create(*name)?;
-            let avatar = sizes
-                .get(size)
-                .map_or_else(|| hd.avatar().clone(), |size| sized(hd.avatar().clone(), size));
+            let avatar = sized(hd.avatar().clone(), dimensions);
             files.push(self.export(&avatar, options).await?);
         }
         Ok(files)
@@ -349,12 +365,13 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// The disk could not be listed or written.
+    /// The export path is invalid, or the disk could not be listed or written.
     pub async fn cleanup(&self, max_age: Duration) -> Result<CleanupReport, Error> {
+        let directory = self.export_directory()?;
         let disk = self.disk()?;
         let mut report = CleanupReport::default();
         if let Some(cutoff) = system_now().checked_sub(max_age) {
-            let entries = self.entries(&disk, self.export_path()).await?;
+            let entries = self.entries(&disk, directory).await?;
             remove_older_than(&disk, &mut report, &entries, cutoff).await?;
         }
         Ok(report)
@@ -389,11 +406,11 @@ impl HdAvatarService {
         let filename = format!(
             "{}{}_{}.{}",
             prefix,
-            avatar.content_hash(),
+            file_hash(avatar, options),
             laravel::now().strftime("%Y-%m-%d"),
             options.format.extension()
         );
-        let path = format!("{}/{}", self.storage().directory, filename);
+        let path = format!("{}/{}", self.directory()?, filename);
         self.write(&self.disk()?, avatar, &path, options).await
     }
 
@@ -425,8 +442,9 @@ impl HdAvatarService {
         Ok(files)
     }
 
-    /// The URL of the stored avatar, from the cache when the file is still there. The URL is
-    /// cached for seven days. PHP: `StorageOptimization::getCachedOrGenerate()`.
+    /// The URL of the stored avatar, from the cache when the file is still there. The file's
+    /// path is cached for seven days; the URL is built from it on every call, so it is right for
+    /// the host the request came from. PHP: `StorageOptimization::getCachedOrGenerate()`.
     ///
     /// # Errors
     ///
@@ -436,25 +454,18 @@ impl HdAvatarService {
         avatar: &Avatar,
         options: &ExportOptions,
     ) -> Result<String, Error> {
-        let key = format!("avatar_url_{}", cache_key_digest(self.storage(), avatar, options));
+        let key = self.url_cache_key(avatar, options);
         let repository = self.0.manager.repository()?;
-        let cached: Option<CachedUrl> = repository
-            .get(&key)
-            .await
-            .map_err(Error::cache)?
-            .and_then(|value| serde_json::from_value(value).ok());
+        let directory = self.directory()?;
         let disk = self.disk()?;
-        if let Some(cached) = cached
-            && disk.exists(&cached.path).await.map_err(Error::storage)?
+        if let Some(path) = Self::cached_path(&repository, &key, directory).await?
+            && disk.exists(&path).await.map_err(Error::storage)?
         {
-            return Ok(cached.url);
+            return self.url(&disk, &path).await;
         }
         let file = self.store_optimized(avatar, options).await?;
         let url = self.url(&disk, &file.path).await?;
-        let cached = CachedUrl {
-            url: url.clone(),
-            path: file.path,
-        };
+        let cached = CachedPath { path: file.path };
         repository
             .put(
                 &key,
@@ -464,6 +475,41 @@ impl HdAvatarService {
             .await
             .map_err(Error::cache)?;
         Ok(url)
+    }
+
+    /// The cache key of a stored file's URL: the configured cache prefix, then a digest of the
+    /// file's identity and of where it is stored.
+    fn url_cache_key(&self, avatar: &Avatar, options: &ExportOptions) -> String {
+        let storage = self.storage();
+        let payload = format!(
+            "{}|{}|{}",
+            file_hash(avatar, options),
+            disk_name(storage),
+            storage.directory
+        );
+        format!(
+            "{}url_{}",
+            self.0.manager.config().cache.key_prefix,
+            hex(&Sha256::digest(payload.as_bytes()))
+        )
+    }
+
+    /// The path a cache entry holds, when it is a file inside `directory`. Anything else in the
+    /// entry is ignored, as a missing entry would be.
+    async fn cached_path(
+        repository: &Repository,
+        key: &str,
+        directory: &str,
+    ) -> Result<Option<String>, Error> {
+        let cached: Option<CachedPath> = repository
+            .get::<serde_json::Value>(key)
+            .await
+            .map_err(Error::cache)?
+            .and_then(|value| serde_json::from_value(value).ok());
+        let inside = format!("{directory}/");
+        Ok(cached
+            .map(|cached| cached.path)
+            .filter(|path| path.starts_with(&inside) && !path.split('/').any(|segment| segment == "..")))
     }
 
     /// Removes files older than the maximum age, then files over the storage quota (largest
@@ -481,20 +527,23 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// The disk could not be listed, read or written.
+    /// The storage directory is invalid, or the disk could not be listed, read or written.
     pub async fn perform_cleanup(&self) -> Result<CleanupReport, Error> {
         let storage = self.storage();
+        let directory = self.directory()?;
         let disk = self.disk()?;
         let mut report = CleanupReport::default();
         let max_age = Duration::from_secs(u64::from(storage.max_age_days) * 86_400);
         if let Some(cutoff) = system_now().checked_sub(max_age) {
-            let entries = self.entries(&disk, &storage.directory).await?;
+            let entries = self.entries(&disk, directory).await?;
             remove_older_than(&disk, &mut report, &entries, cutoff).await?;
         }
 
-        let limit = u64::try_from(storage.max_storage_mb).unwrap_or(0) * 1024 * 1024;
+        let limit = u64::try_from(storage.max_storage_mb)
+            .unwrap_or(0)
+            .saturating_mul(1024 * 1024);
         if storage.has_storage_limit() {
-            let mut entries = self.entries(&disk, &storage.directory).await?;
+            let mut entries = self.entries(&disk, directory).await?;
             let total: u64 = entries.iter().map(|entry| entry.size).sum();
             if total > limit {
                 // Largest first; equal sizes by path, so the choice is the same every time.
@@ -514,7 +563,7 @@ impl HdAvatarService {
         }
 
         let mut seen: HashMap<String, (String, Option<SystemTime>)> = HashMap::new();
-        for entry in self.entries(&disk, &storage.directory).await? {
+        for entry in self.entries(&disk, directory).await? {
             let content = disk.get(&entry.path).await.map_err(Error::storage)?;
             let hash = hex(&Sha256::digest(&content));
             match seen.get(&hash).cloned() {
@@ -548,44 +597,76 @@ impl HdAvatarService {
         Ok(report)
     }
 
-    /// The files under the storage directory, counted from the disk. PHP reads cached counters
-    /// that can be stale.
+    /// The files under the storage directory, counted from the disk, with the keys of PHP's
+    /// `getStorageStatistics()`. PHP keeps counters in the cache, which can be stale.
     ///
     /// # Errors
     ///
-    /// The disk could not be listed.
+    /// The storage directory is invalid, or the disk could not be listed.
     pub async fn storage_stats(&self) -> Result<StorageStats, Error> {
         let storage = self.storage();
+        let directory = self.directory()?;
         let disk = self.disk()?;
-        let mut stats = StorageStats {
-            file_count: 0,
-            total_size_bytes: 0,
-            total_size_mb: 0.0,
-            average_file_size_kb: 0.0,
-            last_updated: String::new(),
-            formats: BTreeMap::new(),
-            storage_limit_mb: storage.max_storage_mb,
-            usage_percentage: 0.0,
-            disk: disk_name(storage),
-            directory: storage.directory.clone(),
+        let (total_files, total_size_bytes, formats) = self.count(&disk, directory).await?;
+        let total_size_mb = round2(total_size_bytes as f64 / MIB);
+        let storage_limit_mb = storage.max_storage_mb;
+        let usage_percentage = if storage.has_storage_limit() {
+            round2(total_size_bytes as f64 / (storage_limit_mb as f64 * MIB) * 100.0)
+        } else {
+            0.0
         };
-        for entry in self.entries(&disk, &storage.directory).await? {
-            stats.file_count += 1;
-            stats.total_size_bytes += entry.size;
+        Ok(StorageStats {
+            total_files,
+            total_size_bytes,
+            total_size_mb,
+            formats,
+            storage_limit_mb,
+            usage_percentage,
+            last_updated: laravel::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
+            disk: disk_name(storage),
+            directory: directory.to_owned(),
+        })
+    }
+
+    /// The files under the export path, with the keys of PHP's `getStorageStats()`.
+    ///
+    /// # Errors
+    ///
+    /// The export path is invalid, or the disk could not be listed.
+    pub async fn export_stats(&self) -> Result<ExportPathStats, Error> {
+        let directory = self.export_directory()?;
+        let disk = self.disk()?;
+        let (file_count, total_size_bytes, _) = self.count(&disk, directory).await?;
+        let total_size_mb = round2(total_size_bytes as f64 / MIB);
+        let average_file_size_kb = if file_count > 0 {
+            round2(total_size_bytes as f64 / MIB * 1024.0 / file_count as f64)
+        } else {
+            0.0
+        };
+        Ok(ExportPathStats {
+            file_count,
+            total_size_bytes,
+            total_size_mb,
+            average_file_size_kb,
+        })
+    }
+
+    /// The files under `directory`: how many, how many bytes, and how many per file extension.
+    async fn count(
+        &self,
+        disk: &Disk,
+        directory: &str,
+    ) -> Result<(usize, u64, BTreeMap<String, usize>), Error> {
+        let mut files = 0;
+        let mut bytes = 0;
+        let mut formats: BTreeMap<String, usize> = BTreeMap::new();
+        for entry in self.entries(disk, directory).await? {
+            files += 1;
+            bytes += entry.size;
             let format = entry.path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-            *stats.formats.entry(format).or_default() += 1;
+            *formats.entry(format).or_default() += 1;
         }
-        stats.total_size_mb = round2(stats.total_size_bytes as f64 / MIB);
-        if stats.file_count > 0 {
-            stats.average_file_size_kb =
-                round2(stats.total_size_bytes as f64 / MIB * 1024.0 / stats.file_count as f64);
-        }
-        stats.last_updated = laravel::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string();
-        if storage.has_storage_limit() {
-            stats.usage_percentage =
-                round2(stats.total_size_bytes as f64 / (storage.max_storage_mb as f64 * MIB) * 100.0);
-        }
-        Ok(stats)
+        Ok((files, bytes, formats))
     }
 
     // -------------------------------------------------------------------------------------------
@@ -672,26 +753,25 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// Rendering or writing failed.
+    /// The storage directory is invalid, the sheet is over the limits, or rendering or writing
+    /// failed.
     pub async fn create_sprite_sheet(
         &self,
         avatar: &Avatar,
         sheet: &SpriteSheet,
         options: &ExportOptions,
     ) -> Result<StoredFile, Error> {
-        let now = laravel::now();
         let filename = format!(
             "{}_sprite_{}_{}.{}",
             sanitize_storage_name(avatar.name()),
-            avatar.content_hash(),
-            now.strftime("%Y-%m-%d"),
+            sprite_hash(avatar, sheet, options),
+            laravel::now().strftime("%Y-%m-%d"),
             options.format.extension()
         );
-        let path = format!("{}/{}", self.storage().directory, filename);
+        let path = format!("{}/{}", self.directory()?, filename);
         let disk = self.disk()?;
         make_directory(&disk, &path).await?;
-        let image = self.0.manager.sprite_sheet(avatar, sheet).await?;
-        let encoded = image.encode(options.format, Some(options.effective_quality()))?;
+        let encoded = self.0.manager.encode_sprite_sheet(avatar, sheet, options).await?;
         disk.put(&path, encoded.bytes().to_vec())
             .await
             .map_err(Error::storage)?;
@@ -713,21 +793,22 @@ impl HdAvatarService {
         let before = self.storage_stats().await?;
         let cleaned = self.perform_cleanup().await?;
         let after = self.storage_stats().await?;
+        // PHP subtracts the sizes in MiB, each rounded to two decimals.
+        let space_saved_mb = round2(before.total_size_mb - after.total_size_mb);
         let space_saved_bytes = before.total_size_bytes.saturating_sub(after.total_size_bytes);
-        Ok(OptimizationReport {
+        let summary = OptimizationSummary {
             files_removed: cleaned.old_files.len()
                 + cleaned.large_files.len()
                 + cleaned.duplicate_files.len(),
             space_saved_bytes,
-            space_saved_mb: round2(space_saved_bytes as f64 / MIB),
-            optimization_percentage: round2(if before.total_size_bytes == 0 {
-                0.0
-            } else {
-                space_saved_bytes as f64 / before.total_size_bytes as f64 * 100.0
-            }),
+            space_saved_mb,
+            optimization_percentage: round2(space_saved_mb / before.total_size_mb.max(0.1) * 100.0),
+        };
+        Ok(OptimizationReport {
             before,
             after,
             cleaned,
+            optimization_summary: summary,
         })
     }
 
@@ -753,7 +834,8 @@ impl HdAvatarService {
     ///
     /// # Errors
     ///
-    /// Rendering or writing failed, the disk has no URL, or the cache store failed.
+    /// No responsive size has that name, rendering or writing failed, the disk has no URL, or
+    /// the cache store failed.
     pub async fn api_response(
         &self,
         name: &str,
@@ -762,16 +844,15 @@ impl HdAvatarService {
     ) -> Result<ApiResponse, Error> {
         let hd = self.create(name)?;
         let size = size.unwrap_or("medium");
-        let avatar = hd
-            .sizes
-            .get(size)
-            .map_or_else(|| hd.avatar().clone(), |size| sized(hd.avatar().clone(), size));
+        let Some(dimensions) = hd.sizes.get(size) else {
+            return Err(Error::UnknownResponsiveSize(size.to_owned()));
+        };
+        let avatar = sized(hd.avatar().clone(), dimensions);
         let mut responsive_urls = BTreeMap::new();
         for (name, _) in hd.sizes.iter() {
             responsive_urls.insert(
                 name.to_owned(),
-                self.cached_url(&avatar, &hd.sizes, options.format, Some(name))
-                    .await?,
+                self.cached_url(&avatar, &hd.sizes, options, Some(name)).await?,
             );
         }
         Ok(ApiResponse {
@@ -792,10 +873,7 @@ impl HdAvatarService {
                         height: avatar.height(),
                     },
                     hash: avatar.content_hash(),
-                    cache_key: format!(
-                        "avatar_url_{}",
-                        cache_key_digest(self.storage(), &avatar, options)
-                    ),
+                    cache_key: self.url_cache_key(&avatar, options),
                 },
             },
             timestamp: laravel::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
@@ -804,8 +882,8 @@ impl HdAvatarService {
 
     /// Checks the storage directory and the cache store by using them.
     ///
-    /// `healthy` when every check passes, `degraded` when one fails and `unhealthy` when more
-    /// do. PHP answers `healthy` with two hard-coded checks.
+    /// `healthy` when every check passes, `degraded` when one or two fail and `unhealthy` when
+    /// more do. PHP answers `healthy` without testing anything, unless its quota check fails.
     pub async fn health_check(&self) -> HealthReport {
         let mut checks = BTreeMap::new();
         checks.insert("storage_accessible".to_owned(), self.storage_accessible().await);
@@ -829,11 +907,11 @@ impl HdAvatarService {
             ));
         }
         if let Ok(stats) = &stats
-            && stats.file_count > 10_000
+            && stats.total_files > 10_000
         {
             warnings.push(format!(
                 "{} files in the storage directory; cleanup recommended",
-                stats.file_count
+                stats.total_files
             ));
         }
         let failed = checks.values().filter(|check| !**check).count();
@@ -854,24 +932,33 @@ impl HdAvatarService {
         let Ok(disk) = self.disk() else {
             return false;
         };
-        let path = format!("{}/.avatar-health-check", self.storage().directory);
-        let stored = make_directory(&disk, &path).await.is_ok()
-            && disk.put(&path, b"ok".to_vec()).await.is_ok()
-            && disk.exists(&path).await.is_ok_and(|exists| exists);
-        disk.delete(&path).await.is_ok() && stored
+        let Ok(directory) = self.directory() else {
+            return false;
+        };
+        // A probe of this call alone: nothing else writes or removes this file.
+        let path = format!("{directory}/.avatar-health-{}", laravel::str::random(16));
+        if !make_directory(&disk, &path).await.is_ok() || !disk.put(&path, b"ok".to_vec()).await.is_ok() {
+            return false;
+        }
+        let exists = disk.exists(&path).await.is_ok_and(|exists| exists);
+        disk.delete(&path).await.is_ok() && exists
     }
 
     async fn cache_functional(&self) -> bool {
         let Ok(repository) = self.0.manager.repository() else {
             return false;
         };
-        let key = "avatar_health_check";
-        repository.put(key, "ok", URL_CACHE_TTL).await.is_ok()
+        let key = format!(
+            "{}health-{}",
+            self.0.manager.config().cache.key_prefix,
+            laravel::str::random(16)
+        );
+        let stored = repository.put(&key, "ok", Duration::from_secs(60)).await.is_ok()
             && repository
-                .get::<String>(key)
+                .get::<String>(&key)
                 .await
-                .is_ok_and(|value| value.as_deref() == Some("ok"))
-            && repository.forget(key).await.is_ok()
+                .is_ok_and(|value| value.as_deref() == Some("ok"));
+        repository.forget(&key).await.is_ok() && stored
     }
 }
 
@@ -918,7 +1005,8 @@ impl HdAvatar {
         self
     }
 
-    /// Adds or replaces a responsive size. PHP: `setResponsiveSize()`.
+    /// Adds or replaces a responsive size. PHP: `setResponsiveSize()`. A name that isn't a plain
+    /// label (the core's `is_size_name`) is ignored.
     pub fn set_responsive_size(mut self, name: impl Into<String>, size: ResponsiveSize) -> Self {
         self.sizes.insert(name, size);
         self
@@ -946,8 +1034,9 @@ impl HdAvatar {
     ///
     /// # Errors
     ///
-    /// Rendering or writing failed.
+    /// The batch of formats is longer than the configured limit, or rendering or writing failed.
     pub async fn export_multiple(&mut self, formats: &[ImageFormat]) -> Result<Vec<StoredFile>, Error> {
+        self.service.check_batch(formats.len())?;
         let mut files = Vec::with_capacity(formats.len());
         for format in formats {
             files.push(self.export(*format).await?);
@@ -982,10 +1071,11 @@ impl HdAvatar {
     ///
     /// # Errors
     ///
-    /// Rendering or writing failed, or the disk has no URL.
+    /// No responsive size has that name, rendering or writing failed, or the disk has no URL.
     pub async fn cached_url(&self, format: ImageFormat, size: Option<&str>) -> Result<String, Error> {
+        let options = ExportOptions::new(format).quality(self.hd.quality.get(format));
         self.service
-            .cached_url(&self.avatar, &self.sizes, format, size)
+            .cached_url(&self.avatar, &self.sizes, &options, size)
             .await
     }
 
@@ -1105,26 +1195,47 @@ fn disk_name(storage: &StorageConfig) -> String {
     storage.disk.clone().unwrap_or_else(|| "default".to_owned())
 }
 
-/// PHP's `generateCacheKey()`: the inputs of the stored file and where it is stored.
-fn cache_key_digest(storage: &StorageConfig, avatar: &Avatar, options: &ExportOptions) -> String {
-    let payload = format!(
-        "v1|n={}|f={}|w={}|h={}|q={:?}|bg={}|fg={}|s={}|font={}|fs={}|bs={}|bc={}|disk={}|dir={}",
-        avatar.name(),
+/// A directory that cleanup lists must be a relative path of plain segments: an empty one is the
+/// disk's root, and `..` would lead out of the package's files.
+fn checked_directory<'a>(directory: &'a str, what: &str) -> Result<&'a str, Error> {
+    let plain = !directory.is_empty()
+        && !directory.starts_with('/')
+        && !directory.contains('\\')
+        && !directory
+            .split('/')
+            .any(|segment| segment.is_empty() || segment == "." || segment == "..");
+    if plain {
+        return Ok(directory);
+    }
+    Err(Error::Config(format!(
+        "the avatar {what} `{directory}` must be a relative path without `.` or `..` segments"
+    )))
+}
+
+/// The hash in a stored file's name: the avatar's content and the encoder settings, so two
+/// encodings of one avatar never share a file.
+fn file_hash(avatar: &Avatar, options: &ExportOptions) -> String {
+    digest(format!(
+        "{}|{}|{:?}",
+        avatar.content_hash(),
         options.format.extension(),
-        avatar.width(),
-        avatar.height(),
-        options.quality,
-        avatar.background().as_str(),
-        avatar.foreground().as_str(),
-        avatar.shape().as_str(),
-        avatar.font().map_or("", laravel_rust_avatar_core::Font::digest),
-        avatar.font_size().to_bits(),
-        avatar.border().size,
-        avatar.resolved_border_color().as_str(),
-        disk_name(storage),
-        storage.directory,
-    );
-    hex(&Sha256::digest(payload.as_bytes()))
+        options.quality
+    ))
+}
+
+/// The hash in a sprite sheet's file name: the avatar, the sheet and the encoder settings.
+fn sprite_hash(avatar: &Avatar, sheet: &SpriteSheet, options: &ExportOptions) -> String {
+    digest(format!(
+        "{}|{:?}|{}|{:?}",
+        avatar.content_hash(),
+        sheet,
+        options.format.extension(),
+        options.quality
+    ))
+}
+
+fn digest(payload: String) -> String {
+    hex(&Sha256::digest(payload.as_bytes()))[..16].to_owned()
 }
 
 struct Entry {
@@ -1133,10 +1244,9 @@ struct Entry {
     modified: Option<SystemTime>,
 }
 
-/// What the URL cache holds for a stored avatar.
+/// What the URL cache holds for a stored avatar: where its file is.
 #[derive(Deserialize, Serialize)]
-struct CachedUrl {
-    url: String,
+struct CachedPath {
     path: String,
 }
 
@@ -1154,10 +1264,34 @@ pub struct CleanupReport {
     pub freed_bytes: u64,
 }
 
-/// The files under the storage directory.
+/// The files under the storage directory, with the keys of PHP's `getStorageStatistics()`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct StorageStats {
+    /// The number of files.
+    pub total_files: usize,
+    /// Their total size in bytes.
+    pub total_size_bytes: u64,
+    /// Their total size in MiB, rounded to two decimals.
+    pub total_size_mb: f64,
+    /// How many files there are per file extension.
+    pub formats: BTreeMap<String, usize>,
+    /// The storage quota in MiB; `0` or less is unlimited.
+    pub storage_limit_mb: i64,
+    /// The used share of the quota in percent, or `0.0` when it is unlimited.
+    pub usage_percentage: f64,
+    /// When the files were counted, as `YYYY-MM-DDTHH:MM:SSZ`.
+    pub last_updated: String,
+    /// The name of the disk (`default` for the application's default disk).
+    pub disk: String,
+    /// The storage directory.
+    pub directory: String,
+}
+
+/// The files under the export path, with the keys of PHP's `getStorageStats()`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ExportPathStats {
     /// The number of files.
     pub file_count: usize,
     /// Their total size in bytes.
@@ -1166,24 +1300,26 @@ pub struct StorageStats {
     pub total_size_mb: f64,
     /// Their average size in KiB, rounded to two decimals (`0.0` without files).
     pub average_file_size_kb: f64,
-    /// When the files were counted, as `YYYY-MM-DDTHH:MM:SSZ`.
-    pub last_updated: String,
-    /// How many files there are per file extension.
-    pub formats: BTreeMap<String, usize>,
-    /// The storage quota in MiB; `0` or less is unlimited.
-    pub storage_limit_mb: i64,
-    /// The used share of the quota in percent, or `0.0` when it is unlimited.
-    pub usage_percentage: f64,
-    /// The name of the disk (`default` for the application's default disk).
-    pub disk: String,
-    /// The storage directory.
-    pub directory: String,
 }
 
-/// What one cleanup changed.
+/// What one cleanup changed. PHP: what `HDAvatar::optimizeStorage()` returns.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct OptimizationReport {
+    /// The directory before the cleanup.
+    pub before: StorageStats,
+    /// The directory after the cleanup.
+    pub after: StorageStats,
+    /// Which files were removed, and why.
+    pub cleaned: CleanupReport,
+    /// The totals.
+    pub optimization_summary: OptimizationSummary,
+}
+
+/// The totals of an [`OptimizationReport`].
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct OptimizationSummary {
     /// The number of files removed.
     pub files_removed: usize,
     /// The bytes removed.
@@ -1192,12 +1328,6 @@ pub struct OptimizationReport {
     pub space_saved_mb: f64,
     /// The removed share of the space that was used, in percent.
     pub optimization_percentage: f64,
-    /// The directory before the cleanup.
-    pub before: StorageStats,
-    /// The directory after the cleanup.
-    pub after: StorageStats,
-    /// Which files were removed, and why.
-    pub cleaned: CleanupReport,
 }
 
 /// A stored avatar with its responsive sizes. PHP: what `createAndExport()` returns.

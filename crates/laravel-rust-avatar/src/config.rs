@@ -24,11 +24,12 @@ use laravel_rust_avatar_core::{AvatarConfig, HdConfig};
 ///
 /// PHP's environment variables keep their names: `AVATAR_CACHE_ENABLED`,
 /// `AVATAR_CACHE_DURATION`, `AVATAR_HD_ENABLED`, `AVATAR_HD_WIDTH`, `AVATAR_HD_HEIGHT`,
-/// `AVATAR_HD_FONT_SIZE`, `AVATAR_HD_PNG_QUALITY`, `AVATAR_HD_JPEG_QUALITY`,
+/// `AVATAR_HD_FONT_SIZE`, `AVATAR_HD_PNG_QUALITY`, `AVATAR_HD_JPG_QUALITY`,
 /// `AVATAR_HD_WEBP_QUALITY`, `AVATAR_EXPORT_PATH`, `AVATAR_MAX_AGE_DAYS`,
 /// `AVATAR_MAX_STORAGE_MB` and `AVATAR_STORAGE_DISK`. `IMAGE_DRIVER` has no effect: there is one
 /// renderer. `AVATAR_CACHE_STORE` and `AVATAR_MAX_RENDERS` are the port's own.
 #[derive(Clone, Debug, Section)]
+#[non_exhaustive]
 pub struct AvatarSettings {
     /// What PHP's `config/laravolt/avatar.php` holds: shape, size, colors, fonts, themes, the
     /// base64 cache and the limits.
@@ -92,7 +93,7 @@ pub(crate) fn apply_php_env(config: &mut Config, env: &Env) {
             laravel_rust_avatar_core::ImageFormat::Png,
         ),
         (
-            "AVATAR_HD_JPEG_QUALITY",
+            "AVATAR_HD_JPG_QUALITY",
             laravel_rust_avatar_core::ImageFormat::Jpeg,
         ),
         (

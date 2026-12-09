@@ -98,6 +98,20 @@ async fn php_environment_variables_reach_the_settings() {
     .await;
 }
 
+#[cfg(feature = "hd")]
+#[tokio::test]
+async fn the_jpeg_quality_variable_reaches_the_setting() {
+    // PHP's `config-hd.php` reads `AVATAR_HD_JPG_QUALITY`.
+    let app = support::app_builder()
+        .with_env("AVATAR_HD_JPG_QUALITY", "55")
+        .create();
+    app.scope(async || {
+        let service = app.resolve::<laravel_rust_avatar::HdAvatarService>().await;
+        assert_eq!(service.config().quality.get(ImageFormat::Jpeg), 55);
+    })
+    .await;
+}
+
 #[test]
 fn an_invalid_environment_variable_stops_the_application() {
     let error = support::app_builder()

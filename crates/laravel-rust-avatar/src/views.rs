@@ -107,9 +107,19 @@ fn avatar(factory: &SharedFactory, name: Value, options: &Kwargs) -> Result<Avat
         .check_limits()
         .map_err(|error| template(&error.to_string()))?;
 
-    if let Some(width) = unsigned(options, "width")? {
-        let height = unsigned(options, "height")?.unwrap_or(width);
-        avatar = avatar.set_dimension(width, height);
+    // The theme goes first, so an explicit color or shape wins over it.
+    if let Some(theme) = text(options, "theme")? {
+        avatar = avatar.set_theme(&theme);
+    }
+    let width = unsigned(options, "width")?;
+    let height = unsigned(options, "height")?;
+    match (width, height) {
+        (Some(width), height) => avatar = avatar.set_dimension(width, height.unwrap_or(width)),
+        (None, Some(height)) => {
+            let width = avatar.width();
+            avatar = avatar.set_dimension(width, height);
+        }
+        (None, None) => {}
     }
     if let Some(shape) = text(options, "shape")? {
         avatar = avatar.set_shape(
@@ -147,12 +157,13 @@ fn avatar(factory: &SharedFactory, name: Value, options: &Kwargs) -> Result<Avat
     if let Some(family) = text(options, "font_family")? {
         avatar = avatar.set_font_family(family);
     }
-    if let Some(theme) = text(options, "theme")? {
-        avatar = avatar.set_theme(&theme);
-    }
     if let Some(responsive) = flag(options, "responsive")? {
         avatar = avatar.set_responsive(responsive);
     }
+    // The options can cross a limit, so the avatar is checked again.
+    avatar
+        .check_limits()
+        .map_err(|error| template(&error.to_string()))?;
     Ok(avatar)
 }
 

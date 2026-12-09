@@ -527,6 +527,14 @@ impl ExportOptions {
             .get(self.format),
         }
     }
+
+    /// Returns the quality the encoder is given for a JPEG: the effective quality, kept to
+    /// `1..=100`. Two settings that end up equal there give the same bytes, so a file's identity
+    /// uses this value.
+    #[must_use]
+    pub const fn encoder_quality(&self) -> u8 {
+        crate::raster::jpeg_quality(Some(self.effective_quality()))
+    }
 }
 
 /// Watermark placement positions matching `ImageExport::calculateWatermarkPosition`.

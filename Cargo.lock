@@ -1587,6 +1587,7 @@ dependencies = [
 name = "laravel-rust-avatar"
 version = "0.1.0"
 dependencies = [
+ "image",
  "laravel-rust",
  "laravel-rust-avatar-core",
  "serde",

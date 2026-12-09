@@ -89,6 +89,16 @@ impl BorderColor {
             Self::Color(c) => c,
         }
     }
+
+    /// What colors the border: `foreground`, `background`, or an explicit color's own text.
+    #[must_use]
+    pub fn identity(&self) -> &str {
+        match self {
+            Self::Foreground => "foreground",
+            Self::Background => "background",
+            Self::Color(color) => color.as_str(),
+        }
+    }
 }
 
 impl From<Color> for BorderColor {
@@ -851,6 +861,11 @@ pub struct RenderLimits {
     pub max_font_size: u32,
     /// Maximum number of initials (default `16`). Each one is a glyph to rasterize.
     pub max_chars: u32,
+    /// Maximum number of Gravatar parameters (default `32`). They are sorted, which is work that
+    /// grows with the square of the count.
+    pub max_gravatar_params: usize,
+    /// Maximum bytes in the keys and values of the Gravatar parameters together (default `4096`).
+    pub max_gravatar_bytes: usize,
 }
 
 impl Default for RenderLimits {
@@ -864,6 +879,8 @@ impl Default for RenderLimits {
             max_batch_size: 1000,
             max_font_size: 1024,
             max_chars: 16,
+            max_gravatar_params: 32,
+            max_gravatar_bytes: 4096,
         }
     }
 }
@@ -922,6 +939,20 @@ impl RenderLimits {
     #[must_use]
     pub const fn max_chars(mut self, max_chars: u32) -> Self {
         self.max_chars = max_chars;
+        self
+    }
+
+    /// Lowers or raises the maximum number of Gravatar parameters.
+    #[must_use]
+    pub const fn max_gravatar_params(mut self, max_gravatar_params: usize) -> Self {
+        self.max_gravatar_params = max_gravatar_params;
+        self
+    }
+
+    /// Lowers or raises the maximum bytes in the Gravatar keys and values.
+    #[must_use]
+    pub const fn max_gravatar_bytes(mut self, max_gravatar_bytes: usize) -> Self {
+        self.max_gravatar_bytes = max_gravatar_bytes;
         self
     }
 

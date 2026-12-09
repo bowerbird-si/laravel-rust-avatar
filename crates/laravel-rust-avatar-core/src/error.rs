@@ -22,6 +22,12 @@ pub enum Limit {
     FontSize,
     /// The number of initials exceeded [`RenderLimits::max_chars`](crate::RenderLimits::max_chars).
     Chars,
+    /// The number of Gravatar parameters exceeded
+    /// [`RenderLimits::max_gravatar_params`](crate::RenderLimits::max_gravatar_params).
+    GravatarParams,
+    /// The bytes of the Gravatar keys and values exceeded
+    /// [`RenderLimits::max_gravatar_bytes`](crate::RenderLimits::max_gravatar_bytes).
+    GravatarBytes,
 }
 
 impl fmt::Display for Limit {
@@ -35,6 +41,8 @@ impl fmt::Display for Limit {
             Self::BatchSize => f.write_str("batch size"),
             Self::FontSize => f.write_str("font size"),
             Self::Chars => f.write_str("chars"),
+            Self::GravatarParams => f.write_str("gravatar parameters"),
+            Self::GravatarBytes => f.write_str("gravatar bytes"),
         }
     }
 }

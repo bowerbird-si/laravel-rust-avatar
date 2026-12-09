@@ -327,6 +327,29 @@ fn export_responsive_sizes_does_not_mutate_the_avatar() {
 }
 
 #[test]
+fn responsive_sizes_over_the_batch_limit_are_refused_first() {
+    // Every size is an image to render and keep, so the count has the batch limit.
+    let mut config = AvatarConfig::standalone_defaults();
+    config.limits.max_batch_size = 5;
+    let avatar = AvatarFactory::new(config).expect("config").create("Andi Budiman");
+    let error = avatar
+        .export_responsive_sizes(&ResponsiveSizes::builtin(), &ExportOptions::default())
+        .unwrap_err();
+    assert!(
+        matches!(
+            error,
+            Error::LimitExceeded {
+                limit: laravel_rust_avatar_core::Limit::BatchSize,
+                actual: 6,
+                max: 5,
+                ..
+            }
+        ),
+        "{error}"
+    );
+}
+
+#[test]
 fn placeholder_is_a_blurred_copy_at_the_requested_size() {
     let avatar = avatars().create("Lazy User").set_dimension(128, 128);
     assert_eq!(

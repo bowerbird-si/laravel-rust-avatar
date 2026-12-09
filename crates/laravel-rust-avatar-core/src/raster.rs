@@ -1,7 +1,6 @@
 //! Pure-Rust raster avatar renderer, encoders (PNG/JPEG/WebP), blur placeholder, watermark, and sprite sheet.
 
 use std::fmt;
-use std::io::Cursor;
 use std::path::Path;
 use std::str::FromStr;
 
@@ -111,20 +110,6 @@ impl RenderedImage {
         Self { width, height, rgba }
     }
 
-    /// Decodes PNG, JPEG or WebP bytes into pixels; the format is read from the bytes.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::Encode`] when the bytes aren't an image of one of those formats.
-    pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
-        let reader = image::ImageReader::new(Cursor::new(bytes))
-            .with_guessed_format()
-            .map_err(|e| Error::Encode(e.to_string()))?;
-        let decoded = reader.decode().map_err(|e| Error::Encode(e.to_string()))?;
-        let rgba = decoded.to_rgba8();
-        Ok(Self::from_rgba(rgba.width(), rgba.height(), rgba.into_raw()))
-    }
-
     /// Image width in pixels.
     #[must_use]
     pub const fn width(&self) -> u32 {
@@ -166,7 +151,7 @@ impl RenderedImage {
             ImageFormat::Jpeg => {
                 // Composite RGBA onto white matte (matching GD JPEG output for transparent corners).
                 let rgb = rgba_to_white_matted_rgb(&self.rgba);
-                let q = quality.unwrap_or(90).clamp(1, 100);
+                let q = jpeg_quality(quality);
                 let mut encoder = JpegEncoder::new_with_quality(&mut buf, q);
                 encoder
                     .encode(&rgb, self.width, self.height, ColorType::Rgb8.into())
@@ -467,32 +452,52 @@ fn draw_square(canvas: &mut RgbaImage, bg: &Color, border: &Color, border_size: 
     }
 }
 
-/// How many em squares a glyph's pixel box may cover before it is skipped.
-const GLYPH_AREA_EMS: f32 = 9.0;
-
-/// Whether the glyph's pixel box `bb`, moved so that its floor is at (`left`, `top`), misses the
-/// `w × h` canvas.
-fn off_canvas(left: i32, top: i32, bb: ab_glyph::Rect, w: i32, h: i32) -> bool {
-    let right = left + (bb.max.x.ceil() - bb.min.x.floor()) as i32;
-    let bottom = top + (bb.max.y.ceil() - bb.min.y.floor()) as i32;
-    right <= 0 || bottom <= 0 || left >= w || top >= h
+/// The quality the JPEG encoder is given: the caller's, or 90, kept to `1..=100`.
+pub(crate) const fn jpeg_quality(quality: Option<u8>) -> u8 {
+    let quality = match quality {
+        Some(quality) => quality,
+        None => 90,
+    };
+    if quality < 1 {
+        1
+    } else if quality > 100 {
+        100
+    } else {
+        quality
+    }
 }
 
+/// How many em squares a glyph's pixel box may cover before it is skipped.
+const GLYPH_AREA_EMS: f32 = 9.0;
+/// The most pixels one glyph's box may cover, whatever the font size or the font's own scale:
+/// the default budget of a whole image.
+const MAX_GLYPH_PIXELS: f32 = 4_194_304.0;
+
 /// Whether the glyph with pixel box `bb`, moved so that its floor is at (`left`, `top`), is
-/// drawn on the `w × h` canvas: it must meet the canvas, and rasterizing it must stay within
-/// budget.
+/// drawn on the `w × h` canvas: the box must be a positive number of pixels that meets the
+/// canvas, and rasterizing it must stay within budget.
 ///
 /// A glyph is rasterized whole before it is clipped, so its pixel box is the memory it takes. An
 /// ordinary glyph covers about one em square; one that covers more than [`GLYPH_AREA_EMS`] em
-/// squares comes from a font whose outline coordinates reach far outside its em square.
+/// squares comes from a font whose outline coordinates reach far outside its em square, and
+/// [`MAX_GLYPH_PIXELS`] bounds what a large scale can add to that.
 fn rasterizable(left: i32, top: i32, bb: ab_glyph::Rect, scale: ab_glyph::PxScale, w: i32, h: i32) -> bool {
-    if off_canvas(left, top, bb, w, h) {
-        return false;
-    }
     let width = bb.max.x.ceil() - bb.min.x.floor();
     let height = bb.max.y.ceil() - bb.min.y.floor();
-    let em = scale.x * scale.y;
-    width.is_finite() && height.is_finite() && em.is_finite() && width * height <= GLYPH_AREA_EMS * em
+    if !(width.is_finite() && height.is_finite() && bb.min.x.is_finite() && bb.min.y.is_finite())
+        || width <= 0.0
+        || height <= 0.0
+    {
+        return false;
+    }
+    // `left` and `top` already hold the box's floor. The sums saturate, so no box overflows.
+    let (x, y) = (i64::from(left), i64::from(top));
+    let (w, h) = (i64::from(w), i64::from(h));
+    if x.saturating_add(width as i64) <= 0 || y.saturating_add(height as i64) <= 0 || x >= w || y >= h {
+        return false;
+    }
+    let area = width * height;
+    area.is_finite() && area <= MAX_GLYPH_PIXELS && area <= GLYPH_AREA_EMS * scale.x * scale.y
 }
 
 /// Draws `text` with its ink centered on the canvas. `clip_circle` is `(cx, cy, radius)`:
@@ -757,6 +762,26 @@ mod tests {
             100,
             100
         ));
+        // Within nine em squares of a huge scale, but over the absolute ceiling.
+        let huge = ab_glyph::PxScale { x: 1.0e6, y: 1.0e6 };
+        assert!(!rasterizable(
+            0,
+            0,
+            rect(0.0, 0.0, 4096.0, 4096.0),
+            huge,
+            100,
+            100
+        ));
+        // A box so far out and so wide that plain `i32` sums would overflow, and an empty one.
+        assert!(!rasterizable(
+            i32::MAX,
+            0,
+            rect(0.0, 0.0, 1.0e30, 50.0),
+            scale,
+            100,
+            100
+        ));
+        assert!(!rasterizable(0, 0, rect(10.0, 10.0, 10.0, 10.0), scale, 100, 100));
         assert!(!rasterizable(
             0,
             0,

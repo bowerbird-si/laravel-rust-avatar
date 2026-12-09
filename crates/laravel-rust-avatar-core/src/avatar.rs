@@ -8,7 +8,7 @@ use crate::config::{AvatarConfig, Border, BorderColor, Shape, Theme, ThemeSelect
 use crate::error::{Error, Limit};
 use crate::factory::FactoryInner;
 use crate::font::{Font, sha256_hex};
-use crate::gravatar::gravatar_url;
+use crate::gravatar::{gravatar_url, plain_gravatar_url};
 use crate::hd::{
     ExportOptions, ExportStats, ResponsiveImage, ResponsiveSizes, SpriteSheet, WatermarkOptions,
 };
@@ -453,22 +453,30 @@ impl Avatar {
     #[doc(alias = "toGravatar")]
     #[must_use]
     pub fn to_gravatar(&self) -> String {
-        self.to_gravatar_with(std::iter::empty::<(&str, &str)>())
+        plain_gravatar_url(&self.name, self.width)
     }
 
-    /// Generates a Gravatar URL with query parameters sorted by key. A caller `s` overrides the
-    /// width, and keys and values are percent-encoded (PHP concatenenates them unencoded).
+    /// Generates a Gravatar URL with query parameters sorted as PHP's `ksort()` sorts them. A
+    /// caller's `s` overrides the width, and keys and values are percent-encoded where PHP
+    /// concatenates them unencoded.
+    ///
+    /// The parameters stay within two of the [`RenderLimits`](crate::RenderLimits):
+    /// [`max_gravatar_params`](crate::RenderLimits::max_gravatar_params) of them, together at
+    /// most [`max_gravatar_bytes`](crate::RenderLimits::max_gravatar_bytes) long.
     ///
     /// PHP equivalent: `Avatar::toGravatar($param)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::LimitExceeded`] when the parameters exceed either limit.
     #[doc(alias = "toGravatar")]
-    #[must_use]
-    pub fn to_gravatar_with<I, K, V>(&self, params: I) -> String
+    pub fn to_gravatar_with<I, K, V>(&self, params: I) -> Result<String, Error>
     where
         I: IntoIterator<Item = (K, V)>,
         K: AsRef<str>,
         V: AsRef<str>,
     {
-        gravatar_url(&self.name, self.width, params)
+        gravatar_url(&self.name, self.width, &self.factory.config.limits, params)
     }
 
     /// Checks the name length, the dimensions, the pixel count, the font size and the number of
@@ -709,7 +717,7 @@ impl Avatar {
     #[doc(alias = "exportImage")]
     pub fn export_image(&self, options: &ExportOptions) -> Result<EncodedImage, Error> {
         self.render()?
-            .encode(options.format, Some(options.effective_quality()))
+            .encode(options.format, Some(options.encoder_quality()))
     }
 
     /// Renders and encodes the avatar at every named size without changing this avatar.
@@ -718,7 +726,9 @@ impl Avatar {
     ///
     /// # Errors
     ///
-    /// Returns the errors of [`Avatar::export_image`] for any size.
+    /// Returns [`Error::LimitExceeded`] when there are more sizes than
+    /// [`RenderLimits::max_batch_size`](crate::RenderLimits::max_batch_size), before anything is
+    /// rendered, and the errors of [`Avatar::export_image`] for any size.
     #[doc(alias = "exportResponsiveSizes")]
     #[doc(alias = "exportResponsive")]
     pub fn export_responsive_sizes(
@@ -726,6 +736,7 @@ impl Avatar {
         sizes: &ResponsiveSizes,
         options: &ExportOptions,
     ) -> Result<Vec<ResponsiveImage>, Error> {
+        self.check_batch(sizes.len())?;
         let mut out = Vec::with_capacity(sizes.len());
         for (name, size) in sizes.iter() {
             let sized = self
@@ -739,6 +750,19 @@ impl Avatar {
             });
         }
         Ok(out)
+    }
+
+    /// Refuses more than `limits.max_batch_size` items before any of them is made.
+    pub(crate) fn check_batch(&self, count: usize) -> Result<(), Error> {
+        let max = self.factory.config.limits.max_batch_size;
+        if count > max {
+            return Err(Error::LimitExceeded {
+                limit: Limit::BatchSize,
+                actual: count as u64,
+                max: max as u64,
+            });
+        }
+        Ok(())
     }
 
     /// Lists the supported export formats and PHP's estimated file sizes for the current dimensions.

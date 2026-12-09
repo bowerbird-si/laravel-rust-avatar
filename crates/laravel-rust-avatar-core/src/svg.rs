@@ -108,9 +108,12 @@ pub(crate) fn escape_svg_into(value: &str, out: &mut String) {
     }
 }
 
-/// Whether `ch` is an XML 1.0 `Char`.
+/// Whether `ch` is an XML 1.0 `Char`: tab, line feed and carriage return, U+0020 to U+FFFD,
+/// and every character beyond the BMP. U+FFFE and U+FFFF are not.
 fn is_xml_char(ch: char) -> bool {
-    matches!(ch, '\t' | '\n' | '\r') || ('\u{20}'..='\u{FFFD}').contains(&ch)
+    matches!(ch, '\t' | '\n' | '\r')
+        || ('\u{20}'..='\u{FFFD}').contains(&ch)
+        || ('\u{10000}'..='\u{10FFFF}').contains(&ch)
 }
 
 /// Formats an `f64` identically to PHP `(string) $float` with `precision = 14`.

@@ -129,9 +129,9 @@ fn control_characters_are_stripped() {
 }
 
 #[test]
-fn every_character_xml_10_forbids_is_stripped() {
-    // XML 1.0 allows no C0 control but tab, line feed and carriage return, and ends its range
-    // before U+FFFE.
+fn only_characters_xml_10_forbids_are_stripped() {
+    // XML 1.0 allows no C0 control but tab, line feed and carriage return, and nothing from
+    // U+FFFE to U+FFFF. Everything else stays, emoji included.
     let avatars = AvatarFactory::new(AvatarConfig::standalone_defaults()).expect("config");
     let svg = avatars
         .create("A\u{FFFE}B\u{FFFF}")
@@ -140,6 +140,12 @@ fn every_character_xml_10_forbids_is_stripped() {
     assert!(svg.contains(">A</text>"), "{svg}");
     assert!(svg.contains(r#"font-family="Serif""#), "{svg}");
     assert!(!svg.contains(['\u{FFFE}', '\u{FFFF}']), "{svg}");
+    let svg = avatars
+        .create("🦊🐻🦁")
+        .set_font_family("Noto\u{1F600} Sans")
+        .to_svg();
+    assert!(svg.contains(">🦊🐻</text>"), "{svg}");
+    assert!(svg.contains(r#"font-family="Noto😀 Sans""#), "{svg}");
 }
 
 #[test]

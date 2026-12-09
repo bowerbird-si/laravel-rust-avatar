@@ -18,7 +18,7 @@
 //! assert_eq!(avatar.initials(), "JW");
 //! let svg = avatar.to_svg();
 //! assert!(svg.starts_with("<svg "));
-//! let gravatar = avatar.to_gravatar_with([("d", "identicon")]);
+//! let gravatar = avatar.to_gravatar_with([("d", "identicon")])?;
 //! assert!(gravatar.starts_with("https://www.gravatar.com/avatar/"));
 //! # Ok(())
 //! # }

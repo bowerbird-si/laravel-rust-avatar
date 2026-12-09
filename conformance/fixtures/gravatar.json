@@ -220,6 +220,26 @@
             }
         },
         {
+            "id": "gravatar-param-signed-overflow-and-big-integers",
+            "abilities": [
+                "avatar.gravatar.params"
+            ],
+            "input": {
+                "name": "uyab.exe@gmail.com",
+                "width": 100,
+                "params": {
+                    "+1e9999": "p",
+                    "-1e9999": "n",
+                    "9223372036854775809": "b",
+                    "9223372036854775808": "a"
+                }
+            },
+            "expected": {
+                "status": "ok",
+                "value": "https://www.gravatar.com/avatar/db6f5ab11fb203026beb0e298930cc5a07080022e7cbb4c597b97321585df61b?-1e9999=n&9223372036854775808=a&9223372036854775809=b&+1e9999=p&s=100"
+            }
+        },
+        {
             "id": "gravatar-param-reserved-url-raw",
             "abilities": [
                 "avatar.gravatar.params"

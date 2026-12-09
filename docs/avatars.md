@@ -49,7 +49,7 @@ The default generator follows PHP's rules. With the published settings (`chars =
 - An email address gives the initials of the part before the `@`, split on dots: the local part
   `adi.budi` gives `ab`.
 - With `ascii` on, accented letters become ASCII first: `Élodie Müller` gives `EM`.
-- With `rtl` on, the name is reversed first, so `sabil karim` gives `ks`.
+- With `rtl` on, the initials are reversed, so `sabil karim` gives `ks`.
 
 An empty name has no initials and still gets a color. The same name always gives the same avatar:
 the background, the foreground and the font are picked by a sum of the name's bytes, as in PHP.
@@ -59,7 +59,8 @@ the provider. The [Cookbook](cookbook.md#a-custom-initials-generator) has a reci
 
 ## SVG
 
-`to_svg()` returns a string. For valid input it is byte for byte what PHP's `toSvg()` returns:
+`to_svg()` returns a string. For every name, theme, border and size the PHP-generated fixtures
+cover, it is byte for byte what PHP's `toSvg()` returns:
 the same attributes in the same order, with PHP's number formatting and escaping. The SVG is safe
 to inline in HTML: colors are validated, the shape is one of two values, initials are escaped, and
 control characters that XML forbids are removed.
@@ -108,8 +109,8 @@ the template. For a page with many avatars, or for caching, pass the manager's r
 ## Image responses
 
 `AvatarManager::to_response` returns the encoded image as a response with `Content-Type`,
-`Cache-Control`, `Expires`, `Last-Modified` and an `ETag`. `ResponseOptions` sets the format, the
-quality and the caching:
+`Cache-Control`, `Expires`, `Last-Modified` and an `ETag`; a `no-store` response has no `Expires`.
+`ResponseOptions` sets the format, the quality and the caching:
 
 | Options | `Cache-Control` | Use |
 | --- | --- | --- |
@@ -125,10 +126,11 @@ example the name and the size. See the [Cookbook](cookbook.md#an-avatar-route).
 `to_gravatar()` returns the Gravatar URL of the name: `https://www.gravatar.com/avatar/<hash>`, where
 the hash is the SHA-256 of the trimmed, ASCII-lowercased name, as PHP 8 does. A width other than
 zero adds `?s=<width>`. `to_gravatar_with([("d", "identicon"), ("r", "pg")])` adds parameters; a
-parameter named `s` replaces the width.
+parameter named `s` replaces the width. Keys are sorted as PHP's `ksort()` sorts them, numeric keys
+as numbers, and keys and values are percent-encoded where PHP writes them raw.
 
 Gravatar never sees a name of yours that you don't put in the URL's hash. To use Gravatar only when
-it has an image for the address, call `to_gravatar()` with `d=404` and check for a `404` yourself.
+it has an image for the address, call `to_gravatar_with([("d", "404")])` and check for a `404` yourself.
 
 ## Template functions
 
@@ -141,7 +143,8 @@ the application's settings, like the manager does.
 | `avatar_base64(name, …)` | A PNG data URI. It is drawn on the calling thread and not cached. |
 | `avatar_gravatar(name, …)` | The Gravatar URL. It is escaped like any string. |
 
-`name` is a string; other values print as PHP would cast them.
+`name` is a string; other values are shown as MiniJinja displays them, where PHP casts values to
+strings.
 
 `avatar_svg` and `avatar_base64` take keyword options named after the setters: `width`, `height`,
 `shape`, `background`, `foreground`, `border_size`, `border_color`, `border_radius`, `chars`,
@@ -153,5 +156,6 @@ avatar and passes every other keyword on as a Gravatar parameter.
 {{ avatar_gravatar(user.email, width=64, d="identicon") }}
 ```
 
-An unknown option, a value of the wrong type, or an invalid color or shape fails the template with
-a message that names the option.
+An unknown option, a value of the wrong type, or an unknown color or shape fails the template with
+a message that names the option, or the value for a color or shape. The `theme` option is applied
+first, so an explicit option wins, and `height` on its own keeps the width.

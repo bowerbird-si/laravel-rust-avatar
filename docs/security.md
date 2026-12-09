@@ -12,7 +12,7 @@ and CPU, the files on that disk, and the pages that show the avatar.
 | --- | --- | --- |
 | The name | Your users, usually | Draws its initials, escaped, inside the SVG or onto pixels. |
 | Colors, shapes and sizes | Your code, or mapped user input | Validates them, and refuses what isn't valid. |
-| Font files | Your configuration | Reads them from paths you name, up to a size limit. |
+| Font files | Your configuration | Reads them from paths you name, up to a size limit; a font that doesn't parse is an error. |
 | The cache store and the storage disk | Your configuration | Reads and writes keys and files under fixed prefixes. |
 
 A name never reaches a file path, a template or a URL unescaped.
@@ -60,6 +60,13 @@ A name never reaches a file path, a template or a URL unescaped.
 `to_gravatar()` builds a URL and calls nothing. The URL holds a SHA-256 of the trimmed, ASCII-
 lowercased name, so the name itself isn't in the URL, but a hash of an email address can be
 matched against a list of known addresses. Don't use Gravatar for a person who didn't ask for it.
+
+## How the input handling is checked
+
+The conformance suite compares the port's output with fixtures that PHP itself generated. The
+code that takes names and option values is fuzzed as well: the color, shape, initials, SVG,
+Gravatar and file-name paths, and the font loader. `fuzz/corpus/` holds the seed inputs; the
+README in `fuzz/` says how to run a target.
 
 ## Reporting a vulnerability
 

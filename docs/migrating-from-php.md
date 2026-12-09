@@ -2,10 +2,11 @@
 
 This page maps each laravolt/avatar call and config key to its Rust equivalent, lists every deliberate difference, and names the traps.
 
-The package follows laravolt/avatar 8.0.2. Its SVG is byte for byte PHP's; raster images keep the
-format, size, colors and the placement of the initials. Every ability of the PHP package is in
-[`parity.toml`](https://github.com/bowerbird-si/laravel-rust-avatar/blob/main/parity.toml), covered
-by a test or listed as a difference.
+The package follows laravolt/avatar 8.0.2. Its SVG is byte for byte PHP's for every input the
+PHP-generated fixtures cover (names in every script, themes, borders, sizes, Gravatar URLs); raster
+images keep the format, size, colors and the placement of the initials. Every ability of the PHP
+package is in [`parity.toml`](https://github.com/bowerbird-si/laravel-rust-avatar/blob/main/parity.toml),
+covered by a test or listed as a difference.
 
 ## Setup
 
@@ -35,15 +36,14 @@ async fn card(avatars: Inject<AvatarManager>) -> laravel::Result<String> {
 | --- | --- |
 | `Avatar::create($name)` | `manager.create(name)?` in a handler; `laravel_rust_avatar::create(name).await?` anywhere in the application; `factory.create(name)` on a factory |
 | `->setDimension($width, $height)` | `avatar.set_dimension(width, height)`; `set_dimension(width, None)` for a square |
-| `->setWidth($w)`, `->setHeight($h)` | `set_dimension` with both values |
 | `->setShape('square')` | `avatar.set_shape(Shape::Square)` |
 | `->setBackground($color)`, `->setForeground($color)` | `avatar.set_background(Color::parse(color)?)`, `set_foreground(..)` |
-| `->setBorder($size, $color, $radius)` | `avatar.set_border(size, Color::parse(color)?)` and `set_border_radius(radius)` |
+| `->setBorder($size, $color, $radius)` | `avatar.set_border_with_radius(size, Color::parse(color)?, radius)` |
 | `->setChars($n)`, `->setFontSize($size)`, `->setFontFamily($family)` | `set_chars(n)`, `set_font_size(size)`, `set_font_family(family)` |
 | `->setFont($path)` | `avatar.set_font(Font::from_path(path, &limits)?)` |
-| `->setTheme($name)`, `->setTheme(['*'])` | `avatar.set_theme(name)` |
+| `->setTheme($name)`, `->setTheme(['*'])` | `avatar.set_theme(name)`, `avatar.set_theme_names(["*"])` |
 | `->setResponsive()` | `avatar.set_responsive(true)` |
-| `->getInitial()`, `->getWidth()`, `->getBackground()` | `avatar.initials()`, `width()`, `height()`, `background()`, `foreground()`, `shape()`, `border()`, `font_size()` |
+| `->getInitial()`, `->getBackground()`, `->getForeground()`, `->getShape()` | `avatar.initials()`, `background()`, `foreground()`, `shape()`; `width()`, `height()`, `border()`, `font_size()` and `font_family()` are the port's own |
 | `->toSvg()` | `avatar.to_svg()`; in a template `{{ avatar_svg(name) }}` |
 | `->toBase64()`, `(string) $avatar` | `manager.to_base64(&avatar).await?`, which caches; `avatar.to_base64()?` on a bare avatar doesn't |
 | `->save($path)` | `avatar.save(path)?`; the format comes from the extension |
@@ -115,8 +115,7 @@ Every `diverged` row of `parity.toml`, with what to do instead:
 - **HD methods that throw in PHP return images.** With Intervention Image 4, PHP's `toResponse()`,
   `toPlaceholder()`, `export()`, `exportResponsive()`, `batchExport()` and `exportImage()` fail.
   Code that caught those errors can call the Rust methods and use the result.
-- **The watermark stays on the image**, and `opacity` is the real opacity: pass `0.7` for PHP's
-  `0.3`.
+- **The watermark stays on the image**; `opacity` keeps PHP's meaning and default (`0.3`).
 - **Colors and shapes are validated.** `Color::parse` and `Shape` reject what PHP drew as an
   empty or broken image. Map user input before you pass it.
 - **Gravatar parameters are percent-encoded.** A value with `&` or `=` can no longer add a
@@ -133,11 +132,14 @@ Every `diverged` row of `parity.toml`, with what to do instead:
   `unhealthy`. `getAvatarInfo()` returns the current initials.
 - **Hashes are SHA-256, not MD5**: file names (16 hex characters instead of 8), cache keys and the
   `ETag`.
+- **A font that can't be read is an error.** PHP's `setFont()` silently keeps the previous font
+  when the path isn't a file; `Font::from_path` returns the error.
 - **Only Open Sans Bold is bundled.** laravolt/avatar's `rockwell.ttf` is proprietary. Configure
   fonts with `avatar.fonts` if you need another one.
 - **The `driver` is ignored**: there is one renderer, so `gd` and `imagick` give the same image.
-- **Lumen has no separate provider.**
-- **config-hd.php's unused keys are ignored**, as they are in PHP.
+- **Lumen is PHP-only**; the port has one provider.
+- **config-hd.php's unused keys are ignored**, as they are in PHP, `hd_themes` included.
+  `info()` and the other HD payloads keep PHP's keys, with the differences the README lists.
 
 ## Traps
 

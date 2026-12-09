@@ -38,6 +38,7 @@ This package turns user-supplied names, styling values, and font assets into emb
 
 ## Verification
 
-- Fuzz targets in `fuzz/` with committed corpora exercise `Color::parse`, `DefaultGenerator::make`, `to_svg`, `to_gravatar_with`, `sanitize_filename`, and `Font::from_bytes`.
+- Fuzz targets in `fuzz/` (`fuzz/README.md`) with committed seed corpora exercise color, border and shape parsing, `DefaultGenerator::make`, `to_svg` with every setter, `to_gravatar_with`, the two filename sanitizers, and `Font::from_bytes` followed by rendering with the font.
+- Fuzz runs on 9 Dec 2026 (AddressSanitizer, `nightly-2026-11-15`), none of which crashed: `color` 2.8 M, `filenames` 3.4 M, `font` 7.4 M, `initials` 5.6 M, `svg` 0.79 M and `gravatar` 0.68 M executions. The first runs found two defects, both fixed and covered by a test: a font collection header that tripped the font parser's debug assertion, and Gravatar keys for which PHP sorts numerically where a byte sort gave another URL, and made the standard sort panic.
 - Unit and integration tests verify every `RenderLimits` rejection, SVG escaping and control-char stripping, storage prefix confinement, and `max_storage_mb <= 0` unlimited quota handling.
 - Independent release-candidate `review-port` audit (`gpt-6.2-sol` `xhigh`) and independent security review (`gpt-6.2-astra` `xhigh`) are recorded on the release pull request.

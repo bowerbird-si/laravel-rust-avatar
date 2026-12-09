@@ -82,7 +82,9 @@ written.
 3. A file whose content an older file already has is removed; the older one stays.
 
 It returns a `CleanupReport` with the removed files per pass and the bytes they held.
-`optimize_storage` runs it and adds the statistics from before and after. `cleanup(max_age)` removes
+`optimize_storage` runs it and returns what PHP's `optimizeStorage()` returns: the statistics from
+before and after, the report, and an `optimization_summary` with the files removed, the space saved
+and its share, computed from the sizes in MiB as PHP computes them. `cleanup(max_age)` removes
 only the files older than `max_age` under the export path.
 
 A store doesn't run the cleanup by itself. Run it from a scheduled task; the

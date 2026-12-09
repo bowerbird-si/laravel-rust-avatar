@@ -89,7 +89,7 @@ the environment replaces the setting; an unset variable keeps the default.
 | `AVATAR_HD_ENABLED` | `hd.enabled` | `false` |
 | `AVATAR_HD_WIDTH`, `AVATAR_HD_HEIGHT` | `hd.width`, `hd.height` | `256` |
 | `AVATAR_HD_FONT_SIZE` | `hd.font_size` | `96` |
-| `AVATAR_HD_PNG_QUALITY`, `AVATAR_HD_JPEG_QUALITY`, `AVATAR_HD_WEBP_QUALITY` | `hd.quality` | `80` |
+| `AVATAR_HD_PNG_QUALITY`, `AVATAR_HD_JPG_QUALITY`, `AVATAR_HD_WEBP_QUALITY` | `hd.quality` | `80` |
 | `AVATAR_EXPORT_PATH` | `hd.export_path` | `exports/avatars` |
 | `AVATAR_MAX_AGE_DAYS` | `hd.storage.max_age_days` | `7` |
 | `AVATAR_MAX_STORAGE_MB` | `hd.storage.max_storage_mb` | `0` for no limit |

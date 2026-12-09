@@ -82,8 +82,8 @@ The provider checks its settings when the application boots, and the error names
 **Cause.** Expected. Raster images are drawn in pure Rust, with anti-aliasing, where PHP draws
 with GD or ImageMagick. The format, the size, the colors and the placement of the initials match.
 
-**Fix.** Compare the SVG when you need byte equality; it is byte for byte PHP's. To compare raster
-images, compare decoded pixels.
+**Fix.** Compare the SVG when you need byte equality; for the same settings it is byte for byte
+PHP's. To compare raster images, compare decoded pixels.
 
 ## The SVG differs from PHP's
 

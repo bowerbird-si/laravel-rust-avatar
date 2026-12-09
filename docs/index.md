@@ -5,10 +5,10 @@ Initials avatars for Laravel for Rust, a port of [`laravolt/avatar`](https://git
 Community package, not affiliated with Laravel.
 
 The package turns a name or an email address into an avatar image: the initials on a colored circle
-or square. Its SVG is byte for byte what the PHP package writes. Raster images come from a
-pure-Rust renderer, so they differ from GD's pixel by pixel while keeping the format, the size, the
-colors and the placement of the initials; the conformance suite compares both with fixtures that
-PHP itself generated.
+or square. Its SVG is byte for byte what the PHP package writes, which a conformance suite checks
+against fixtures that PHP itself generated. Raster images come from a pure-Rust renderer, so they
+differ from GD's pixel by pixel while keeping the format, the size, the colors and the placement of
+the initials.
 
 | If you want to… | Read |
 | --- | --- |

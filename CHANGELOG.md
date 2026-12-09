@@ -10,7 +10,7 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 - `laravel-rust-avatar-core`, the framework-free half: initials, themes, byte-identical SVG,
   PNG, JPEG and WebP rendering, base64 data URIs, Gravatar URLs, watermarks, sprite sheets and the
-  HD helpers of laravolt/avatar 8.0.2. A conformance suite compares it with 146 fixtures that PHP
+  HD helpers of laravolt/avatar 8.0.2. A conformance suite compares it with 152 fixtures that PHP
   generated.
 - `AvatarServiceProvider`, which registers the package settings, one `AvatarManager` per
   application, `HdAvatarService` (feature `hd`) and the MiniJinja functions `avatar_svg`,
@@ -22,6 +22,10 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 - The helper functions `create`, `svg`, `base64`, `gravatar`, `response` and `hd`.
 - PHP's environment variables keep their names. `AVATAR_CACHE_STORE` and `AVATAR_MAX_RENDERS` are
   the port's own.
+- `RenderLimits`, which refuse oversized work before it allocates: a long name, a large image, a
+  big font file, a wide sprite sheet and a long batch are an `Error::LimitExceeded` (a `422`).
+- Fuzz targets for everything that takes names, colors, shapes, parameters and font files, under
+  `fuzz/`, with their seed inputs.
 
 ### Changed
 

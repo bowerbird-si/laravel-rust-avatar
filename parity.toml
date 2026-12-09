@@ -27,7 +27,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 146
+count = 152
 source = "self"
 
 [parity]
@@ -156,6 +156,7 @@ tests = [
     "crates/laravel-rust-avatar-core/tests/initials.rs::email_parsing_matches_php",
     "crates/laravel-rust-avatar-core/src/initials/mod.rs::email_validation_decides_whether_the_local_part_is_split",
     "conformance/fixtures/initials.json#initials-email-sweep",
+    "conformance/fixtures/initials.json#initials-email-mixed-case-local-part",
 ]
 core = true
 
@@ -298,9 +299,11 @@ core = true
 [[ability]]
 id = "avatar.attr.set-font"
 upstream = "AttributeSetter::setFont"
-status = "covered"
+status = "diverged"
+reason = "PHP's setFont() silently keeps the previous font when the path is not a file. The port's set_font takes a loaded Font, and Font::from_path returns the error (Error::Io), so a font that cannot be read cannot go unnoticed. A font that loads is used as in PHP."
 tests = [
-    "crates/laravel-rust-avatar-core/tests/selection.rs::set_font_ignores_a_missing_file",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::set_font_matches_php",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::a_font_that_cannot_be_read_is_an_error",
     "conformance/fixtures/selection.json#selection-set-font-valid-and-invalid",
 ]
 core = true
@@ -460,10 +463,12 @@ core = true
 id = "avatar.gravatar.params"
 upstream = "Avatar::toGravatar (query parameters)"
 status = "diverged"
-reason = "Query keys and values are percent-encoded (RFC 3986). PHP concatenates them raw, so a value with & or = can add or replace parameters. The standard Gravatar parameters give the same URL."
+reason = "Query keys and values are percent-encoded (RFC 3986), and sorted as PHP's ksort() sorts them: numeric keys as numbers, the rest as strings. PHP concatenates keys and values raw, so a value with & or = can add or replace parameters. The standard Gravatar parameters give the same URL."
 tests = [
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::params_match_php",
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::reserved_characters_are_percent_encoded",
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::keys_that_compare_equal_keep_their_order",
+    "crates/laravel-rust-avatar-core/tests/gravatar.rs::a_repeated_key_keeps_one_value",
 ]
 core = true
 
@@ -548,8 +553,11 @@ core = true
 id = "avatar.laravel.lumen"
 upstream = "Laravolt\\Avatar\\LumenServiceProvider"
 status = "diverged"
-reason = "Lumen is a PHP-only framework. The port has one provider for Laravel for Rust, which registers the same two bindings (avatar and its generator)."
-tests = ["crates/laravel-rust-avatar-core/tests/config.rs::lumen_provider_is_covered_by_the_single_provider"]
+reason = "Lumen is a PHP-only framework. The port has one provider for Laravel for Rust, which binds the avatar manager; the generator is passed to it in code."
+tests = [
+    "crates/laravel-rust-avatar/tests/provider.rs::the_manager_follows_the_settings",
+    "crates/laravel-rust-avatar/tests/provider.rs::a_custom_generator_draws_the_initials",
+]
 core = false
 
 # ------------------------------------------------------------------------------
@@ -572,7 +580,7 @@ core = false
 id = "avatar.hd.config-unused"
 upstream = "config-hd.php declared-only keys"
 status = "diverged"
-reason = "config-hd.php declares keys that no PHP code reads (hd.antialiasing, hd.dpi, export.format, filename_pattern, multiple_formats, progressive_jpeg, webp_lossless, performance.*, features.*, api.*, storage.auto_cleanup, cdn_url, metrics). The port accepts them in config and ignores them, as PHP does; they are inventoried here."
+reason = "config-hd.php declares keys that no PHP code reads (hd.antialiasing, hd.dpi, hd_themes, export.format, filename_pattern, multiple_formats, progressive_jpeg, webp_lossless, performance.*, features.*, api.*, storage.auto_cleanup, cdn_url, metrics). The port accepts them in config and ignores them, as PHP does; they are inventoried here."
 tests = ["crates/laravel-rust-avatar-core/tests/config.rs::hd_config_reads_the_php_array_and_skips_inert_keys"]
 core = false
 
@@ -686,7 +694,7 @@ core = false
 id = "avatar.export.watermark"
 upstream = "ImageExport::exportWithWatermark"
 status = "diverged"
-reason = "The watermark stays on the image. PHP draws it and then rebuilds the avatar, which discards it. `opacity` is the real opacity: 0.7 by default, the same picture as PHP's `opacity` 0.3, which PHP passes to withTransparency()."
+reason = "The watermark stays on the image. PHP draws it and then rebuilds the avatar, which discards it. `opacity` keeps PHP's meaning and default: the alpha PHP passes to withTransparency()."
 tests = [
     "crates/laravel-rust-avatar-core/tests/hd.rs::watermark_is_drawn_on_the_image",
     "crates/laravel-rust-avatar-core/tests/hd.rs::watermark_positions_match_php",
@@ -746,7 +754,7 @@ core = false
 id = "avatar.hd.orchestration"
 upstream = "HDAvatar::createAndExport, batchCreateAndExport, exportAllFormats, getAvatarInfo, optimizeStorage, apiResponse, healthCheck"
 status = "diverged"
-reason = "The port returns structs that serialize to PHP's keys, with three changes. `healthCheck` really checks the disk and the cache store, and answers `degraded` or `unhealthy` when a check fails; PHP answers `healthy` with two hard-coded checks. `getAvatarInfo` has the current initials and no `compression_enabled`; PHP reports empty initials before a render. `batchCreateAndExport` returns the exports without processing times, which depend on the machine."
+reason = "The port returns typed structs, and its payloads differ from PHP's in these ways. health_check really checks the disk and the cache store, where PHP hard-codes two of its four checks and so answers healthy or degraded; its statistics holds the storage statistics alone, where PHP nests storage and export. info has the current initials and no compression_enabled, names a responsive size's font size font_size (PHP: fontSize) and gives file size estimates in bytes (PHP: formatted strings). batch_create_and_export returns a list of exports, where PHP wraps them in an avatars map and a batch_info with processing times. export_all_formats returns a list of formats, where PHP keys them by format name. api_response publishes the key the URL cache uses. optimize_storage adds space_saved_bytes to its summary."
 tests = [
     "crates/laravel-rust-avatar/tests/hd.rs::create_and_export_stores_the_avatar_and_every_responsive_size",
     "crates/laravel-rust-avatar/tests/hd.rs::every_format_and_a_sprite_sheet_can_be_stored",

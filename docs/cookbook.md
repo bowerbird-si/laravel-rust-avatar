@@ -133,7 +133,8 @@ async fn avatar(
 ```
 
 **How it works.** `api_response` stores the avatar at the requested size (`medium` when `None`) and
-at every responsive size, caches the URLs for seven days, and returns a struct that serializes to
+at every responsive size, caches the main URL for seven days, draws the placeholder on every call,
+and returns a struct that serializes to
 PHP's keys: `success`, `data.avatar` (`name`, `initials`, `url`, `placeholder`, `responsive_urls`),
 `data.metadata` (`size`, `format`, `dimensions`, `hash`, `cache_key`) and `timestamp`.
 

@@ -1,6 +1,6 @@
 # Avatars
 
-An avatar is a name turned into an image: its initials on a colored circle or square. This page explains how the initials, the colors and the size are chosen, how each output format behaves, and what the template functions accept.
+How `AvatarFactory` and `AvatarManager` compute initials, themes, sizes, formats and MiniJinja template helpers.
 
 ## From a name to an avatar
 

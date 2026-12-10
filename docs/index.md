@@ -1,6 +1,6 @@
 # laravel-rust-avatar
 
-Initials avatars for Laravel for Rust, a port of [`laravolt/avatar`](https://github.com/laravolt/avatar): SVG, PNG, JPEG, WebP, base64 data URIs and Gravatar URLs.
+Initials avatars for Laravel for Rust, ported from `laravolt/avatar`: SVG, PNG, JPEG, WebP, base64 URIs and Gravatar.
 
 Community package, not affiliated with Laravel.
 
@@ -10,13 +10,35 @@ against fixtures that PHP itself generated. Raster images come from a pure-Rust 
 differ from GD's pixel by pixel while keeping the format, the size, the colors and the placement of
 the initials.
 
+## Start
+
 | If you want to… | Read |
 | --- | --- |
 | Install the package and render a first avatar | [Getting started](getting-started.md) |
-| Understand initials, themes, output formats, caching and the template functions | [Avatars](avatars.md) |
-| Store avatars on a disk and manage the files | [HD storage](hd-storage.md) |
-| Solve a concrete task, such as an avatar route or a cleanup job | [Cookbook](cookbook.md) |
-| Look up a setting, an environment variable or an error | [Configuration](configuration.md) |
-| Move code from the PHP package | [Migrating from PHP](migrating-from-php.md) |
-| Find out why an avatar doesn't render | [Troubleshooting](troubleshooting.md) |
-| Know what the package guards against, and what is left to the application | [Security](security.md) |
+| Look up settings, environment variables and errors | [Configuration](configuration.md) |
+
+## Guides
+
+| If you want to… | Read |
+| --- | --- |
+| Customize initials, themes, formats, caching and template functions | [Avatars](avatars.md) |
+| Store HD avatars on disk with responsive sizes and cleanup | [HD storage](hd-storage.md) |
+| Review SVG safety, limits and application responsibilities | [Security](security.md) |
+
+## Cookbook
+
+| If you want to… | Read |
+| --- | --- |
+| Follow tested recipes for avatar routes, caching and cleanup jobs | [Cookbook](cookbook.md) |
+
+## Reference
+
+| If you want to… | Read |
+| --- | --- |
+| Diagnose rendering, cache, font and storage failures | [Troubleshooting](troubleshooting.md) |
+
+## Migrating
+
+| If you want to… | Read |
+| --- | --- |
+| Move code and configuration from `laravolt/avatar` in PHP | [Migrating from PHP](migrating-from-php.md) |

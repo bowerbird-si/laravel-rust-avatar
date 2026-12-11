@@ -15,7 +15,7 @@ authors = ["Bowerbird SI"]
 [workspace.dependencies]
 laravel-rust-avatar-core = { version = "0.2.0", path = "crates/laravel-rust-avatar-core" }
 laravel-rust = { version = "0.3", default-features = false }
-ab_glyph = "0.2"
+ab_glyph = "0.2.33"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 serde = { version = "1", features = ["derive"] }

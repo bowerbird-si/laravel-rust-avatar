@@ -9,13 +9,13 @@ Rust port of [`laravolt/avatar`](https://github.com/laravolt/avatar): initials-b
 It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
 that PHP itself generates.
 
-**Status:** alpha. The first release is 0.1.0.
+**Status:** alpha.
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-avatar = "0.1"
+laravel-rust-avatar = "0.2"
 ```
 
 Without a framework, the crate re-exports its core, so a few lines draw an avatar:
@@ -261,7 +261,7 @@ See the [guide](docs/index.md).
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-avatar` | `laravel-rust` 0.2 | 0.2.0 | 0.2.0 | 1.99 |
+| `laravel-rust-avatar` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 | `laravel-rust-avatar-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

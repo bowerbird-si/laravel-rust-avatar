@@ -5,7 +5,7 @@ Add the package, render a first avatar from a name, then register the provider i
 ## Prerequisites
 
 - Rust 1.99 or newer.
-- Laravel for Rust 0.2, when the avatars are rendered inside an application.
+- Laravel for Rust 0.3, when the avatars are rendered inside an application.
 - No PHP, GD or ImageMagick: images are rendered in pure Rust. The default feature `bundled-fonts`
   embeds Open Sans Bold for raster images.
 
@@ -13,7 +13,7 @@ Add the package, render a first avatar from a name, then register the provider i
 
 ```toml
 [dependencies]
-laravel-rust-avatar = "0.1"
+laravel-rust-avatar = "0.2"
 ```
 
 The package is on crates.io. It re-exports its framework-free core, `laravel-rust-avatar-core`, so

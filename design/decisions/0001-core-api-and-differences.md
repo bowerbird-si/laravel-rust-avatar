@@ -9,8 +9,8 @@ layer (`HDAvatarResponse`, `ImageExport`, `StorageOptimization`) that was writte
 Intervention Image 3. The port has to keep PHP's observable behaviour where fixtures can show it and
 still be a library that is safe to call from many request handlers at once.
 
-The plan (`Avatar: plan`, GIN-3221) settled the crate split: `laravel-rust-avatar-core` without the
-framework, and `laravel-rust-avatar` for the Laravel adapter. This record covers the core.
+`laravel-rust-avatar-core` provides the framework-free core, and `laravel-rust-avatar` provides the
+Laravel adapter. This record covers the core.
 
 ## Decisions
 

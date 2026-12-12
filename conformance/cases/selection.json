@@ -208,6 +208,32 @@
       }
     },
     {
+      "id": "selection-theme-after-setters",
+      "abilities": ["avatar.set-theme"],
+      "input": {
+        "profile": "custom",
+        "config": {
+          "theme": "compact",
+          "themes": {
+            "compact": { "width": 24, "height": 24, "fontSize": 9 },
+            "wide": { "width": 80, "height": 80, "fontSize": 30 }
+          }
+        },
+        "ops": [
+          { "op": "create", "name": "Jane Doe" },
+          { "op": "snapshot", "label": "compact" },
+          { "op": "setDimension", "width": 60, "height": 75 },
+          { "op": "setFontSize", "size": 21.25 },
+          { "op": "setChars", "chars": 1 },
+          { "op": "snapshot", "label": "after_setters" },
+          { "op": "setTheme", "theme": "wide" },
+          { "op": "snapshot", "label": "after_theme" },
+          { "op": "create", "name": "Alice Smith" },
+          { "op": "snapshot", "label": "after_create" }
+        ]
+      }
+    },
+    {
       "id": "selection-repeated-create-state-persistence",
       "abilities": ["avatar.create", "avatar.attr.set-dimension", "avatar.attr.set-shape", "avatar.attr.set-border", "avatar.attr.set-chars", "avatar.attr.set-font-size", "avatar.attr.set-font-family", "avatar.attr.set-responsive"],
       "input": {

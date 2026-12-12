@@ -908,6 +908,170 @@
             }
         },
         {
+            "id": "selection-theme-after-setters",
+            "abilities": [
+                "avatar.set-theme"
+            ],
+            "input": {
+                "profile": "custom",
+                "config": {
+                    "theme": "compact",
+                    "themes": {
+                        "compact": {
+                            "width": 24,
+                            "height": 24,
+                            "fontSize": 9
+                        },
+                        "wide": {
+                            "width": 80,
+                            "height": 80,
+                            "fontSize": 30
+                        }
+                    }
+                },
+                "ops": [
+                    {
+                        "op": "create",
+                        "name": "Jane Doe"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "compact"
+                    },
+                    {
+                        "op": "setDimension",
+                        "width": 60,
+                        "height": 75
+                    },
+                    {
+                        "op": "setFontSize",
+                        "size": 21.25
+                    },
+                    {
+                        "op": "setChars",
+                        "chars": 1
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "after_setters"
+                    },
+                    {
+                        "op": "setTheme",
+                        "theme": "wide"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "after_theme"
+                    },
+                    {
+                        "op": "create",
+                        "name": "Alice Smith"
+                    },
+                    {
+                        "op": "snapshot",
+                        "label": "after_create"
+                    }
+                ]
+            },
+            "expected": {
+                "status": "ok",
+                "value": {
+                    "compact": {
+                        "name": "Jane Doe",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 24,
+                        "height": 24,
+                        "responsive": false,
+                        "fontSize": 9,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "after_setters": {
+                        "name": "Jane Doe",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 1,
+                        "width": 60,
+                        "height": 75,
+                        "responsive": false,
+                        "fontSize": 21.25,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "after_theme": {
+                        "name": "Jane Doe",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 80,
+                        "height": 80,
+                        "responsive": false,
+                        "fontSize": 30,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    },
+                    "after_create": {
+                        "name": "Alice Smith",
+                        "initials": "",
+                        "shape": "circle",
+                        "chars": 2,
+                        "width": 80,
+                        "height": 80,
+                        "responsive": false,
+                        "fontSize": 30,
+                        "fontFamily": null,
+                        "background": "#CCCCCC",
+                        "foreground": "#FFFFFF",
+                        "borderSize": 1,
+                        "borderColor": "foreground",
+                        "borderRadius": 0,
+                        "ascii": false,
+                        "uppercase": false,
+                        "rtl": false,
+                        "font_basename": "OpenSans-Bold.ttf",
+                        "fonts_basenames": [
+                            "OpenSans-Bold.ttf"
+                        ]
+                    }
+                }
+            }
+        },
+        {
             "id": "selection-repeated-create-state-persistence",
             "abilities": [
                 "avatar.create",

@@ -18,6 +18,61 @@
       }
     },
     {
+      "id": "svg-dimension-zero-width",
+      "abilities": ["avatar.attr.set-dimension-invalid"],
+      "input": {
+        "profile": "standalone",
+        "ops": [
+          { "op": "create", "name": "Jane Doe" },
+          { "op": "setDimension", "width": 0, "height": 100 }
+        ]
+      }
+    },
+    {
+      "id": "svg-dimension-negative-width",
+      "abilities": ["avatar.attr.set-dimension-invalid"],
+      "input": {
+        "profile": "standalone",
+        "ops": [
+          { "op": "create", "name": "Jane Doe" },
+          { "op": "setDimension", "width": -1, "height": 100 }
+        ]
+      }
+    },
+    {
+      "id": "svg-dimension-negative-height",
+      "abilities": ["avatar.attr.set-dimension-invalid"],
+      "input": {
+        "profile": "standalone",
+        "ops": [
+          { "op": "create", "name": "Jane Doe" },
+          { "op": "setDimension", "width": 100, "height": -1 }
+        ]
+      }
+    },
+    {
+      "id": "svg-dimension-oversized-width",
+      "abilities": ["avatar.attr.set-dimension-invalid"],
+      "input": {
+        "profile": "standalone",
+        "ops": [
+          { "op": "create", "name": "Jane Doe" },
+          { "op": "setDimension", "width": 2049, "height": 100 }
+        ]
+      }
+    },
+    {
+      "id": "svg-dimension-zero-height",
+      "abilities": ["avatar.attr.set-dimension-invalid"],
+      "input": {
+        "profile": "standalone",
+        "ops": [
+          { "op": "create", "name": "Jane Doe" },
+          { "op": "setDimension", "width": 31, "height": 0 }
+        ]
+      }
+    },
+    {
       "id": "svg-square-with-radius",
       "abilities": ["avatar.svg.square", "avatar.attr.set-border-radius"],
       "input": {

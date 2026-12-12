@@ -109,6 +109,18 @@ fn theme_selection_matches_php() {
 }
 
 #[test]
+fn theme_applies_after_attribute_setters() {
+    let case = case("selection", "selection-theme-after-setters");
+    let runner = Runner::run(&case["input"]);
+    assert_php_outcome(
+        &runner,
+        ok_value(&case["expected"]),
+        &case["input"],
+        "selection-theme-after-setters",
+    );
+}
+
+#[test]
 fn theme_registration_and_apply_match_php() {
     let case = case("selection", "selection-add-theme-and-apply-theme");
     let php = ok_value(&case["expected"]);

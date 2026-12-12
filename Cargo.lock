@@ -1587,7 +1587,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-avatar"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "image",
  "laravel-rust",
@@ -1602,7 +1602,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-avatar-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",

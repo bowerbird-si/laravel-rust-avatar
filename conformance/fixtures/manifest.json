@@ -29,7 +29,7 @@
             "bundled_in_ports": false
         }
     },
-    "case_count": 154,
+    "case_count": 160,
     "files": {
         "config.json": "f169060b4751ecdc01ebe6e984dda53ae5dd5495d3ae3a0193d8eacc946e132b",
         "gravatar.json": "a813ea226fc7e37e12b04147f1eaa5904861c43d72bd67bc571fb5a3482aa000",
@@ -41,7 +41,7 @@
         "raster_ref/empty_64.png": "3663a0c9d9de879aa101e523f0e883cc59a70eb938176d42c5ff27feef17de4c",
         "raster_ref/square_100.png": "3c541c45092c1170def84d036aaaecb5bf38dd8a5e86bf939874dd8730b37d16",
         "raster_ref/zero_64.png": "773561315d55caa7147cf9825aebcbbe55614a3b1896a65e3d63be96f5c74c31",
-        "selection.json": "0aa1848803c528a8b28e5b516ec22d66209e9a5d5e2832a78f84de3ba5f91eec",
-        "svg.json": "037a631739a5505136cf675848fb9f8c8484c662e4653b350a595d9d397daea4"
+        "selection.json": "1f1f1fee49944f10702ede91740102a74fc42eaaec9a5d39a690a888b6c88e80",
+        "svg.json": "8544cd92bbcad71752f1033a14503029d7c2ed30fbeb0e2c9493cb9176710edf"
     }
 }

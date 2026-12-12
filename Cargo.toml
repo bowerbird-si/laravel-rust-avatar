@@ -4,7 +4,7 @@ members = ["crates/*"]
 exclude = ["conformance/php", "fuzz"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -13,7 +13,7 @@ homepage = "https://oss.bowerbird.si/avatar/"
 authors = ["Bowerbird SI"]
 
 [workspace.dependencies]
-laravel-rust-avatar-core = { version = "0.2.0", path = "crates/laravel-rust-avatar-core" }
+laravel-rust-avatar-core = { version = "0.2.1", path = "crates/laravel-rust-avatar-core" }
 laravel-rust = { version = "0.3", default-features = false }
 ab_glyph = "0.2.33"
 base64 = "0.22"

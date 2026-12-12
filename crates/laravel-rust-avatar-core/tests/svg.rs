@@ -8,7 +8,7 @@
 mod common;
 
 use common::*;
-use laravel_rust_avatar_core::{AvatarConfig, AvatarFactory, Error, Shape};
+use laravel_rust_avatar_core::{AvatarConfig, AvatarFactory, Error, Limit, Shape};
 fn assert_svg_matches(id: &str) {
     let case = case("svg", id);
     let expected = ok_value(&case["expected"]);
@@ -53,6 +53,50 @@ fn responsive_matches_php_bytes() {
     }
     let svg = Runner::svg(&case("svg", "svg-responsive-circle")["input"]);
     assert!(svg.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">"#));
+}
+
+#[test]
+fn svg_dimensions_and_render_limits() {
+    for id in [
+        "svg-dimension-zero-width",
+        "svg-dimension-oversized-width",
+        "svg-dimension-zero-height",
+    ] {
+        let case = case("svg", id);
+        let avatar = Runner::run(&case["input"]).avatar;
+        assert_eq!(
+            avatar.to_svg(),
+            ok_value(&case["expected"]).as_str().expect("PHP SVG"),
+            "{id}"
+        );
+
+        let limits = avatar.check_limits();
+        match id {
+            "svg-dimension-zero-width" => assert!(matches!(limits, Err(Error::Config(_)))),
+            "svg-dimension-oversized-width" => assert!(matches!(
+                limits,
+                Err(Error::LimitExceeded {
+                    limit: Limit::Dimension,
+                    ..
+                })
+            )),
+            _ => assert!(limits.is_ok()),
+        }
+    }
+}
+
+#[test]
+fn negative_svg_dimensions_are_not_representable() {
+    for (id, side) in [
+        ("svg-dimension-negative-width", "width"),
+        ("svg-dimension-negative-height", "height"),
+    ] {
+        let case = case("svg", id);
+        let dimension = case["input"]["ops"][1][side].as_i64().expect("dimension");
+        let php_svg = ok_value(&case["expected"]).as_str().expect("PHP SVG");
+        assert!(php_svg.contains(&format!(r#"{side}="{dimension}""#)), "{id}");
+        assert!(u32::try_from(dimension).is_err(), "{id}");
+    }
 }
 
 #[test]

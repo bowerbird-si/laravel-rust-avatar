@@ -27,12 +27,12 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 154
+count = 160
 source = "self"
 
 [parity]
 level = "full"
-verified = 2026-12-09
+verified = 2026-12-12
 
 # Test paths are relative to the repository root:
 #   crates/laravel-rust-avatar-core/tests/<suite>.rs::<test>   the core crate's conformance suites
@@ -93,6 +93,8 @@ status = "covered"
 tests = [
     "crates/laravel-rust-avatar-core/tests/selection.rs::theme_selection_matches_php",
     "conformance/fixtures/selection.json#selection-theme-runtime-wildcard-noop",
+    "crates/laravel-rust-avatar-core/tests/selection.rs::theme_applies_after_attribute_setters",
+    "conformance/fixtures/selection.json#selection-theme-after-setters",
 ]
 core = true
 
@@ -236,10 +238,17 @@ core = true
 id = "avatar.attr.set-dimension-invalid"
 upstream = "AttributeSetter::setDimension (zero, negative or fractional values)"
 status = "diverged"
-reason = "A side is a whole number of pixels in the port: a zero height means a square, and a negative or fractional side can't be given, where PHP stores any value and casts it when it draws. A side or a pixel count over `RenderLimits` is refused with `Error::LimitExceeded` before anything is drawn."
+reason = "A side is a whole number of pixels in the port: a zero height means a square, and a negative or fractional side can't be given, where PHP stores any value and casts it when it draws. SVG output preserves representable dimensions. Raster rendering rejects a zero side or dimensions over `RenderLimits` before drawing."
 tests = [
     "crates/laravel-rust-avatar-core/tests/gravatar.rs::negative_width_is_not_representable",
     "conformance/fixtures/gravatar.json#gravatar-negative-width",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::svg_dimensions_and_render_limits",
+    "crates/laravel-rust-avatar-core/tests/svg.rs::negative_svg_dimensions_are_not_representable",
+    "conformance/fixtures/svg.json#svg-dimension-zero-width",
+    "conformance/fixtures/svg.json#svg-dimension-negative-width",
+    "conformance/fixtures/svg.json#svg-dimension-negative-height",
+    "conformance/fixtures/svg.json#svg-dimension-oversized-width",
+    "conformance/fixtures/svg.json#svg-dimension-zero-height",
     "crates/laravel-rust-avatar-core/tests/raster.rs::limits_reject_oversized_avatars",
 ]
 core = true

@@ -2,9 +2,8 @@
 
 The HD layer stores avatar images as files on a filesystem disk, gives each file a URL, and keeps the directory within its age and size limits.
 
-It is PHP's `HDAvatarResponse`, `HDAvatar` and `StorageOptimization`, with the bugs fixed that make
-most of those methods throw under Intervention Image 4. The service is `HdAvatarService`, registered
-by the provider with the `hd` feature.
+It covers the `HDAvatarResponse`, `HDAvatar` and `StorageOptimization` workflows through
+`HdAvatarService`, registered by the provider with the `hd` feature.
 
 ## Pick a public disk
 

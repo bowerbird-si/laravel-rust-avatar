@@ -142,9 +142,44 @@ async fn invalid_email_uses_local_initials_without_a_probe() {
 }
 
 #[tokio::test]
-async fn an_unavailable_cache_still_allows_the_probe_and_local_fallback() {
+async fn an_unavailable_cache_falls_back_to_local_initials_without_probing() {
     let app = support::app_builder()
         .with_config(|config, _| {
+            config.cache.default = "unavailable".into();
+            config
+                .cache
+                .add_store("unavailable", StoreConfig::custom("unavailable"));
+        })
+        .with_services(|app| {
+            app.cache().extend("unavailable", |_, _| async {
+                Err::<MemoryStore, _>(laravel::abort(503))
+            });
+        })
+        .create();
+    app.scope(async || {
+        let http = client::fake().with("*", 200).prevent_stray_requests();
+        let manager = app.resolve::<AvatarManager>().await;
+        #[cfg(feature = "bundled-fonts")]
+        assert!(matches!(
+            manager.resolve_gravatar_or_base64(EMAIL, NAME).await.unwrap(),
+            ResolvedAvatar::LocalBase64(_)
+        ));
+        assert!(matches!(
+            manager.resolve_gravatar_or_svg(EMAIL, NAME).await.unwrap(),
+            ResolvedAvatar::LocalSvg(_)
+        ));
+        http.assert_nothing_sent();
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn zero_ttls_bypass_an_unavailable_cache_and_probe_directly() {
+    let app = support::app_builder()
+        .with_config(|config, _| {
+            let settings = config.section_mut::<AvatarSettings>();
+            settings.gravatar_positive_ttl = 0;
+            settings.gravatar_negative_ttl = 0;
             config.cache.default = "unavailable".into();
             config
                 .cache
@@ -161,12 +196,6 @@ async fn an_unavailable_cache_still_allows_the_probe_and_local_fallback() {
             .with("*", client::sequence().push(404).push(200))
             .prevent_stray_requests();
         let manager = app.resolve::<AvatarManager>().await;
-        #[cfg(feature = "bundled-fonts")]
-        assert!(matches!(
-            manager.resolve_gravatar_or_base64(EMAIL, NAME).await.unwrap(),
-            ResolvedAvatar::LocalBase64(_)
-        ));
-        #[cfg(not(feature = "bundled-fonts"))]
         assert!(matches!(
             manager.resolve_gravatar_or_svg(EMAIL, NAME).await.unwrap(),
             ResolvedAvatar::LocalSvg(_)

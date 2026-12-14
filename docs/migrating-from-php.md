@@ -52,13 +52,13 @@ async fn card(avatars: Inject<AvatarManager>) -> laravel::Result<String> {
 | `Avatar::create($name)->toGravatar()` in a template | `{{ avatar_gravatar(user.email, d="identicon") }}` |
 | `->setGenerator(new MyGenerator)` | `AvatarServiceProvider::new().generator(..)` when the provider is registered |
 
-`Color::parse` accepts hex, `rgb()`, `rgba()` and CSS color names, and fails on anything else, where
-PHP accepted every string.
+`Color::parse` accepts hex, `rgb()`, `rgba()` and CSS color names, and returns an error on any
+other input.
 
 ## HD storage
 
-PHP's HD classes take a config array and return arrays or throw. Rust has one service,
-`HdAvatarService`, with typed results. Take it in a handler with `Inject<HdAvatarService>`.
+Rust consolidates HD workflows into one service, `HdAvatarService`, with typed results. Take it in
+a handler with `Inject<HdAvatarService>`.
 
 | PHP | Rust |
 | --- | --- |
@@ -110,44 +110,41 @@ The port adds two settings PHP doesn't have: `cache_store` (the cache store of t
 
 ## Deliberate differences
 
-Every `diverged` row of `parity.toml`, with what to do instead:
+Every `diverged` row of `parity.toml`, with what to do in Rust:
 
-- **HD methods that throw in PHP return images.** With Intervention Image 4, PHP's `toResponse()`,
-  `toPlaceholder()`, `export()`, `exportResponsive()`, `batchExport()` and `exportImage()` fail.
-  Code that caught those errors can call the Rust methods and use the result.
-- **The watermark stays on the image**; `opacity` keeps PHP's meaning and default (`0.3`).
-- **Colors and shapes are validated.** `Color::parse` and `Shape` reject what PHP drew as an
-  empty or broken image. Map user input before you pass it.
-- **Gravatar parameters are percent-encoded.** A value with `&` or `=` can no longer add a
-  parameter.
+- **HD export methods return images and file records.** `to_response()`, `to_placeholder()`,
+  `export()`, `export_responsive()`, `batch_export()` and `export_image()` return typed results and
+  write files under the configured storage disk.
+- **Watermarks stay on exported images**; `opacity` sets the watermark alpha (default `0.3`).
+- **Colors and shapes are validated.** `Color::parse` and `Shape` return errors for invalid values;
+  validate or map user input before passing it.
+- **Gravatar parameters are percent-encoded.** Keys and values are RFC 3986 percent-encoded and
+  bounded by `RenderLimits`.
 - **Batches are bounded** by `limits.max_batch_size`, and names, sizes and fonts by the other
   limits. Raise them in `avatar.limits` if you need more.
-- **`getAttribute($key)` becomes typed getters**, and initials are current right after `create`.
-- **The initials generator is set in code**, not by a config class name.
-- **HD storage returns files.** `store_optimized` returns a `StoredFile`; call `stored_url` for the
-  URL. The disk, directory and quota are settings.
-- **A store doesn't run the cleanup.** Call `perform_cleanup` from a scheduled task. Nothing is
-  compressed, and `getStorageMetrics()` has no equivalent: `storage_stats` counts the files.
-- **`healthCheck()` really checks** the disk and the cache store, and can answer `degraded` or
-  `unhealthy`. `getAvatarInfo()` returns the current initials.
-- **Hashes are SHA-256, not MD5**: file names (16 hex characters instead of 8), cache keys and the
-  `ETag`.
-- **Image responses are private by default.** PHP's HD `toResponse()` sends
-  `Cache-Control: public, max-age=31536000`; the port sends `private, max-age=86400` unless you
-  choose `ResponseOptions::public_for_one_year()`.
+- **Typed getters replace `getAttribute($key)`**, and initials stay current right after `create`
+  or renaming.
+- **The initials generator is set in code** via `AvatarServiceProvider::new().generator(...)` or
+  `AvatarFactory::with_generator`.
+- **HD storage returns file records.** `store_optimized` returns a `StoredFile`; call `stored_url`
+  for the URL. The disk, directory and quota live in `hd.storage`.
+- **Cleanup runs explicitly.** Call `perform_cleanup` from a scheduled task. PNG files are written
+  losslessly, and `storage_stats` counts files directly from disk.
+- **`health_check()` performs live checks** on the disk and cache store, returning `healthy`,
+  `degraded`, or `unhealthy`. `info()` returns the current initials.
+- **Hashes are SHA-256**: file names use 16 hex characters, and cache keys and `ETag` headers use
+  SHA-256.
+- **Image responses are private by default.** `to_response()` sends `private, max-age=86400`; opt
+  into `public, max-age=31536000` with `ResponseOptions::public_for_one_year()`.
 - **HD files live on one disk.** `cleanup()`, `export_stats()` and the storage methods all use the
-  configured storage disk (`hd.storage.disk`), where PHP's `cleanup()` and `getStorageStats()` read
-  the export path on the default disk.
-- **Bulk and responsive exports are separate methods.** `bulkExport()` becomes
-  `batch_store_optimized` (files under the storage directory, as `storeOptimized()` writes them,
-  not in a directory of your choice) or `batch_create_and_export`; `exportResponsiveSizes()`
-  becomes `export_responsive_sizes`, which returns the images, or `export_responsive`, which
-  writes them under the export path.
-- **The URL cache holds a path.** PHP's `getCachedOrGenerate()` caches the URL string; the port
-  caches the file's path and builds the URL from the disk for each request, so each host gets
-  its own.
-- **A font that can't be read is an error.** PHP's `setFont()` silently keeps the previous font
-  when the path isn't a file; `Font::from_path` returns the error.
+  configured storage disk (`hd.storage.disk`).
+- **Bulk and responsive exports are separate methods.** Use `batch_store_optimized` (files under
+  the storage directory), `batch_create_and_export`, `export_responsive_sizes` (in-memory encoded
+  images), or `export_responsive` (files written under the export path).
+- **The URL cache stores a storage path.** `cached_or_generate()` caches the file's storage path
+  and resolves the URL from the disk on every call so each host gets its own URL.
+- **Unreadable fonts return an error.** `Font::from_path` returns `Error::Io` when a font path
+  cannot be read.
 - **Only Open Sans Bold is bundled.** laravolt/avatar's `rockwell.ttf` is proprietary. Configure
   fonts with `avatar.fonts` if you need another one.
 - **The `driver` is ignored**: there is one renderer, so `gd` and `imagick` give the same image.

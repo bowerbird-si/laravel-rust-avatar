@@ -38,11 +38,15 @@ This package turns user-supplied names, styling values, and font assets into emb
 
 ## Gravatar existence lookup
 
-The opt-in manager helpers pass email validation, URL construction and the HEAD request to
-`laravel-rust-gravatar`. Its 0.2.2 API fixes the HTTPS destination to the public or secure
-Gravatar hostname and disables redirects and retries. The adapter exposes no endpoint override.
-The selected group's host, size, extension and rating apply to both the probe and result URL.
-The probe uses `d=404` with forced defaults disabled and sends the normalized address hash.
+The opt-in manager helpers pass email validation and URL construction to `laravel-rust-gravatar`,
+which fixes the HTTPS destination to the public or secure Gravatar hostname (`www.gravatar.com` or
+`secure.gravatar.com`). The adapter exposes no endpoint override and sends the `HEAD` probe through
+a dedicated HTTP client that disables redirects and retries and validates DNS resolution so only
+globally routable public IP addresses are accepted (any loopback, private, link-local, CGNAT,
+documentation, multicast, reserved, or non-public mapped IPv6 address causes the probe to fail
+closed before connecting). The selected group's host, size, extension and rating apply to both the
+probe and result URL. The probe uses `d=404` with forced defaults disabled and sends the normalized
+address hash.
 
 The versioned existence key hashes the group and probe URL (including the address hash and
 effective probe settings). The cache holds booleans. Raw addresses are excluded from cache keys
@@ -50,10 +54,12 @@ and the adapter emits no probe errors or addresses in logs. The hash is still ps
 and the cache must be writable only by trusted services.
 
 Confirmed hits and misses use separate TTLs, with shorter negative caching so new avatars appear
-sooner. Timeouts, refused or failed connections, redirects and unexpected statuses trigger local
-rendering and leave the existence cache untouched. Cache read and write errors leave the lookup
-usable and the fallback renderer works without the cache. Applications control access and request
-rates for any route that triggers a probe.
+sooner. Timeouts, non-public IP refusals, refused or failed connections, redirects and unexpected
+statuses trigger local rendering and leave the existence cache untouched. When caching is enabled,
+cache store resolution, read, or write failures fall back to local initials rendering rather than
+returning an uncached remote URL or amplifying probes during a cache outage; setting both TTLs to
+zero disables caching explicitly. Applications control access and request rates for any route that
+triggers a probe.
 
 ## Verification
 

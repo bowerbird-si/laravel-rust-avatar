@@ -108,71 +108,49 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 ## Differences from PHP
 
 SVG output is byte-identical to PHP's for every input its fixtures cover: names in every script,
-themes, borders, sizes and the Gravatar URL. The port differs where PHP's behaviour
-is a bug, a licence problem, or cannot be expressed in safe Rust; every `diverged` row in
+themes, borders, sizes and the Gravatar URL. Every `diverged` row in
 [`parity.toml`](parity.toml) is listed here.
 
-### Bugs fixed
+### Behaviour differences
 
-- **HD exports return images.** With Intervention Image 4, PHP's `toPlaceholder()`, `toResponse()`,
-  `exportTo()`, `exportResponsive()` and `batchExport()` call `toPng()`, `toJpeg()` or `toWebp()`,
-  methods that were removed, and throw an `Error`. `exportImage()` writes the file and then throws
-  a `TypeError`, because `save()` returns `void` now. The port returns the image and writes the
-  files: `export` names one `<hash>_<timestamp>.<ext>` and `export_responsive` one
-  `<hash>_<size>_<timestamp>.<ext>`, under the export path as PHP does; `store_optimized` names
-  one `<name>_<hash>_<date>.<ext>` under the storage directory, as PHP's `storeOptimized()` does,
-  with the name cut to 100 characters and replaced by `avatar` when nothing is left, where PHP
-  cuts bytes. The HD quality setting reaches the JPEG encoder for responsive exports too, where
-  PHP ignores it. PNG and WebP are written lossless, so their quality setting changes nothing.
-- **Sprite sheets leave the avatar as it was.** PHP's `exportSpriteSheet()` applies the variations
-  to the avatar itself and leaves them applied; the port applies them to the frames only. PHP's
-  `createSpriteSheet()` returns a URL; the port's returns the stored file.
-- **Bulk and responsive exports are separate methods.** PHP's `bulkExport()` writes
-  `<name>_<hash>.<format>` into a directory of the caller's choice and returns an array keyed by
-  name. The port's `batch_store_optimized(&[names], &options)` stores each avatar under the
-  storage directory as `<name>_<hash>_<date>.<ext>` and returns the stored files in the order of
-  the names; `batch_create_and_export` returns an export per name. `export_responsive_sizes`
-  returns the encoded image of every size, and `export_responsive` writes them as
-  `<hash>_<size>_<timestamp>.<ext>`.
-- **The HD storage is checked, not assumed.** PHP's `healthCheck()` hard-codes two of its four
-  checks, so it answers `healthy` or `degraded`. The port's `health_check()` writes to the disk and
-  the cache store, and answers `degraded` or `unhealthy` when checks fail. `getAvatarInfo()` returns
-  the current initials, where PHP returns empty initials until the first render.
-- **`getCachedUrl()` leaves the avatar as it was.** PHP resizes the avatar to the size and keeps
-  it resized. The port names the file `<hash>_<size>.<ext>` like PHP and writes it when it is
-  missing. Where PHP's `getCachedOrGenerate()` caches the URL string, the port caches the file's
-  path and builds the URL from the disk on every call, so each host gets its own.
-- **Image responses are private by default.** PHP's HD `toResponse()` sends
-  `Cache-Control: public, max-age=31536000`. The port's default is `private, max-age=86400`;
-  `ResponseOptions::public_for_one_year()` sends PHP's header.
-- **The watermark stays on the image.** PHP's `exportWithWatermark()` draws the watermark, then
-  calls `exportImage()`, which rebuilds the avatar without it. `opacity` is the watermark's alpha,
-  as PHP passes its `opacity` to `withTransparency()`; the default is PHP's `0.3`.
-- **A square's border has the same width on all four sides.** PHP places the rectangle at
-  `ceil(border / 2)` with its right and bottom edges on the image edge.
-- **Initials stay inside a circle.** PHP draws them over the transparent canvas, so a large font
-  leaves parts of the glyphs outside the circle.
-- **`"0"` is drawn.** PHP's raster path skips initials equal to `"0"` (`empty("0")` is true) while
-  its SVG path draws them.
+- **HD exports return images and write files.** `export` names files `<hash>_<timestamp>.<ext>` and
+  `export_responsive` names them `<hash>_<size>_<timestamp>.<ext>` under the export path;
+  `store_optimized` names files `<name>_<hash>_<date>.<ext>` under the storage directory, trimming
+  the name to 100 Unicode scalar values and falling back to `avatar` when empty. The HD quality
+  setting applies to JPEG encoding for both single and responsive exports; PNG and WebP are encoded
+  losslessly.
+- **Sprite sheets leave the avatar unchanged.** `render_sprite_sheet` applies variations only to
+  each generated frame and returns the encoded image. `create_sprite_sheet` returns the stored file.
+- **Bulk and responsive exports are separate methods.** `batch_store_optimized(&[names], &options)`
+  stores each avatar under the storage directory as `<name>_<hash>_<date>.<ext>` and returns the
+  stored files in input order; `batch_create_and_export` returns an export per name.
+  `export_responsive_sizes` returns the encoded image of every size, and `export_responsive` writes
+  them as `<hash>_<size>_<timestamp>.<ext>`.
+- **HD health checks verify storage and cache.** `health_check()` performs live checks against the
+  configured disk and cache store, returning `healthy`, `degraded`, or `unhealthy`. `info()`
+  returns the current initials immediately after creation or renaming.
+- **`cached_url()` leaves the avatar unchanged.** It names the file `<hash>_<size>.<ext>`, writes
+  it when missing, and builds the URL from the disk on every call from the cached storage path so
+  each host receives its own URL.
+- **Image responses are private by default.** `to_response()` sends
+  `Cache-Control: private, max-age=86400`; opt into `public, max-age=31536000` with
+  `ResponseOptions::public_for_one_year()`.
+- **Watermarks are preserved on the exported image.** `opacity` controls the watermark alpha
+  (default `0.3`).
+- **Raster geometry and initials:** square borders have uniform width on all four sides, initials
+  are clipped inside circular avatars, and `"0"` is rendered in both SVG and raster output.
 
 ### Safe input handling
 
-- **SVG is always well-formed.** Colors are validated ([`Color`]), shapes are a closed set, and
-  control characters that XML forbids are removed. PHP accepts any string as a color and emits an
-  SVG without geometry for an unknown shape (including `"Circle"`, which only its raster path
-  accepts). Invalid UTF-8 cannot be passed: Rust strings are always valid UTF-8, where PHP
-  substitutes U+FFFD.
-- **Gravatar query parameters are percent-encoded, bounded and sorted as PHP's `ksort()` sorts
-  them**, with PHP's rules for numeric keys: integers exactly, an integer beyond `i64` beyond
-  every one that fits, and the strings themselves where PHP compares them. PHP concatenates
-  keys and values raw and takes any number of them; the port answers with
-  `Error::LimitExceeded` past `max_gravatar_params` keys or `max_gravatar_bytes` bytes, the
-  width's `s` included. A key set whose comparisons contradict each other (a numeric key, a
-  non-numeric one and a third key) gets the order of a stable insertion sort; PHP's order for
-  such a set depends on its sort algorithm.
-- **Sizes are whole pixels.** A side is a whole number of pixels: a zero height means a square,
-  and a negative or fractional side can't be given, where PHP stores any value and casts it when
-  it draws.
+- **SVG is always well-formed.** Colors are validated ([`Color`]), shapes are a closed set
+  (case-insensitive `"circle"` and `"square"`), input is valid UTF-8, and XML 1.0 forbidden control
+  characters are stripped.
+- **Gravatar query parameters are percent-encoded, bounded and sorted.** Keys follow numeric-key
+  ordering with stable insertion sort for mixed key sets, values and keys are RFC 3986
+  percent-encoded, and parameter sets past `max_gravatar_params` keys or `max_gravatar_bytes` bytes
+  (including the width's `s`) return `Error::LimitExceeded`.
+- **Sizes are whole pixels.** Width and height are unsigned whole pixels (a zero height selects a
+  square), and raster rendering rejects zero dimensions or sizes past `RenderLimits`.
 - **Limits stop oversized work before it allocates** ([`RenderLimits`]): width, height, total
   pixels, name length, font size, number of initials, Gravatar parameters and batch size. The
   framework's entry points check a name before anything is computed for it; the core's `create`
@@ -181,77 +159,61 @@ is a bug, a licence problem, or cannot be expressed in safe Rust; every `diverge
 
 ### Types
 
-- `getAttribute($key)` becomes typed getters (`name()`, `initials()`, `background()`, `shape()`,
-  `border()`, ...).
-- Initials are always current for the name that is set. PHP computes them only when an avatar is
-  rendered or cached, so `getInitial()` returns the previous avatar's initials until then.
-- An empty name picks the first entry of each palette. PHP draws a random letter, so every call
-  may pick another color and font.
-- `chars` is unsigned: a negative length (PHP then drops the last characters) cannot be expressed.
-- `uppercase` stays ASCII-only like PHP's `strtoupper()`; full Unicode casing is opt-in with
+- Typed getters (`name()`, `initials()`, `background()`, `shape()`, `border()`, ...) replace
+  untyped property lookups, and initials stay up to date as soon as an avatar is created or
+  renamed.
+- An empty name deterministically selects the first entry of each palette so the output is stable
+  and cacheable.
+- `chars` is unsigned (`0..=limits.max_chars`).
+- `uppercase` defaults to ASCII casing; full Unicode casing is opt-in with
   `DefaultGenerator::new().uppercase(Uppercase::Unicode)`.
-- **The initials generator is set in code.** PHP reads a generator class name from its config. Pass
-  one to `AvatarServiceProvider::new().generator(...)`, or to `AvatarFactory::with_generator`
-  without the framework.
-- **A font that can't be read is an error.** PHP's `setFont()` silently keeps the previous font
-  when the path isn't a file. `set_font` takes a loaded `Font`, and `Font::from_path` returns the
-  error.
-- **HD storage returns files.** `storeOptimized()` returns a URL. The port's `store_optimized`
-  returns the stored file, and `stored_url` gives its URL, as an error on a disk without public
-  URLs. The disk, the directory and the quota are the `hd.storage` settings instead of setters on a
-  shared instance.
-- **A store doesn't clean up.** After a store that crosses the quota, PHP runs the whole cleanup on
-  every call. Call `perform_cleanup` when it suits you, for example from a scheduled task.
-  `storage_stats` counts the files on the disk. PHP keeps counters in the cache, which can be
-  stale, and reports them in `getStorageMetrics()`; the port has no equivalent. The cleanup
-  reports add `freed_bytes`, the bytes the removed files held, and in the quota pass files of the
-  same size are taken in the order of their paths, where PHP keeps the order of its directory
-  listing.
-- **`cleanup()` and `export_stats()` read the export path on the configured storage disk**, where
-  PHP's `cleanup()` and `getStorageStats()` use the application's default disk. The keys of the
-  statistics are PHP's.
+- **The initials generator is configured in code** via `AvatarServiceProvider::new().generator(...)`
+  or `AvatarFactory::with_generator`.
+- **Font loading returns an explicit error.** `set_font` takes a loaded `Font`, and
+  `Font::from_path` returns `Error::Io` if the font cannot be read.
+- **HD storage returns typed file records.** `store_optimized` returns a `StoredFile`, and
+  `stored_url` resolves its URL (returning an error on disks without public URLs). Disk, directory,
+  and quota are configured through `hd.storage`.
+- **Cleanup is explicit and disk-backed.** Call `perform_cleanup` from a scheduled task;
+  `storage_stats` counts files directly from disk rather than cached counters. Cleanup reports
+  include `freed_bytes` and apply quota eviction in deterministic path order for equal-sized files.
+- **`cleanup()` and `export_stats()` use the configured storage disk** (`hd.storage.disk`).
 - **Batches are bounded.** A batch longer than `limits.max_batch_size` is refused before anything
   is written: a list of names, of responsive sizes, or of formats, and the responsive sizes that
   `create_and_export` and `api_response` would write.
-- **HD payloads are typed structs** with PHP's keys, except for these shapes:
-  - `batch_create_and_export` returns a list of exports, where PHP wraps them in an `avatars` map
-    and a `batch_info` with processing times. `export_all_formats` returns a list of formats, where
-    PHP keys them by format name.
-  - `health_check()`'s `statistics` holds the storage statistics, where PHP nests `storage` and
-    `export`.
-  - `info()` has no `compression_enabled`, names a responsive size's font size `font_size` (PHP:
-    `fontSize`) and gives `estimated_file_sizes` in bytes (PHP: formatted strings).
+- **HD payloads are typed structs:**
+  - `batch_create_and_export` returns a list of exports, and `export_all_formats` returns a list of
+    formats.
+  - `health_check()`'s `statistics` holds the storage statistics.
+  - `info()` omits `compression_enabled`, names a responsive size's font size `font_size`, and
+    gives `estimated_file_sizes` in bytes.
   - `optimize_storage` adds `space_saved_bytes` to its summary and `freed_bytes` to its report.
-  - `api_response` hashes the resized image, not the avatar before resizing, and names the key
-    the URL cache uses. Its input errors come before anything is written; an error after that,
-    such as a disk without a public URL, can leave the files it wrote, as PHP's can.
-- `export_image` takes an `ExportOptions` value for each call, where PHP keeps
-  `setExportOptions()`, `getExportOptions()` and `getExportFormats()` on the instance.
-- **Hashes are SHA-256, not MD5.** File names use 16 hex characters (PHP: 8), and the `ETag` of an
-  image response is a SHA-256 of its bytes. Cache keys differ from PHP's too, so a cache that PHP
-  filled is not reused.
+  - `api_response` hashes the resized image and returns the URL cache key. Input validation runs
+    before writing; storage errors later in the flow (such as a disk without a public URL) can
+    leave previously written files on disk.
+- `export_image` takes an `ExportOptions` value per call.
+- **Hashes are SHA-256.** File names use 16 hex characters, response `ETag` headers use SHA-256 of
+  the encoded bytes, and cache keys use a versioned SHA-256 namespace.
 
 ### Licence and platform
 
-- **Only Open Sans Bold is bundled** (Apache-2.0). laravolt/avatar's `rockwell.ttf` is proprietary
-  (Adobe/Monotype) and is not redistributed; where PHP would pick Rockwell by name, the port uses
-  Open Sans. Configure other fonts with `AvatarConfig::fonts`.
+- **Only Open Sans Bold is bundled** (Apache-2.0). Configure additional fonts with
+  `AvatarConfig::fonts`.
 - The image `driver` (`gd` or `imagick`) is accepted in config and ignored: there is one pure-Rust
   renderer.
-- Lumen is a PHP-only framework; the port has one provider, which binds the avatar manager.
-- The HD config keys that no PHP code reads (`hd.antialiasing`, `hd.dpi`, `hd_themes`,
-  `export.format`, `performance.*`, `features.*`, `api.*`, `storage.auto_cleanup`, `cdn_url`,
-  `metrics`) are accepted and ignored, as in PHP. Nothing is compressed:
-  `storage.compression` is ignored and a PNG is not reduced to 256 colors.
+- One Laravel for Rust service provider (`AvatarServiceProvider`) binds the avatar manager.
+- Unused HD config keys (`hd.antialiasing`, `hd.dpi`, `hd_themes`, `export.format`,
+  `performance.*`, `features.*`, `api.*`, `storage.auto_cleanup`, `cdn_url`, `metrics`, and
+  `storage.compression`) are accepted in config and ignored.
 
 ### Raster output
 
-PNG, JPEG and WebP bytes differ from GD's: text is rasterized with `ab_glyph`, shapes are
-anti-aliased, a square's border has the same width on all four sides, initials stay inside the
-circle, and initials equal to `"0"` are drawn where GD skips them. The conformance tests compare
-decoded pixels instead: format, size, transparent corners, solid fill and border colors, and glyph
-bounds within 3 pixels. The port writes non-interlaced PNG, baseline JPEG and lossless WebP; the
-quality setting reaches the JPEG encoder only.
+PNG, JPEG and WebP images are rendered in pure Rust: text is rasterized with `ab_glyph`, shapes are
+anti-aliased, square borders have uniform width on all four sides, initials are clipped inside
+circular avatars, and `"0"` is rendered. The conformance tests compare decoded pixels: format,
+size, transparent corners, solid fill and border colors, and glyph bounds within 3 pixels. The port
+writes non-interlaced PNG, baseline JPEG and lossless WebP; the quality setting applies to JPEG
+encoding only.
 
 [`Color`]: https://docs.rs/laravel-rust-avatar-core/latest/laravel_rust_avatar_core/struct.Color.html
 [`RenderLimits`]: https://docs.rs/laravel-rust-avatar-core/latest/laravel_rust_avatar_core/struct.RenderLimits.html
@@ -270,7 +232,7 @@ See the [guide](docs/index.md).
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-174 tests · 160 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
+178 tests · 160 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

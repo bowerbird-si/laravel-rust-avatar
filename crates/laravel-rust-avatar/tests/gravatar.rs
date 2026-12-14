@@ -208,3 +208,100 @@ async fn zero_ttls_bypass_an_unavailable_cache_and_probe_directly() {
     })
     .await;
 }
+
+struct FailingCacheStore {
+    fail_get: bool,
+    fail_put: bool,
+}
+
+impl laravel::cache::Store for FailingCacheStore {
+    async fn get(&self, _key: &str) -> laravel::Result<Option<String>> {
+        if self.fail_get {
+            return Err(laravel::abort(503));
+        }
+        Ok(None)
+    }
+
+    async fn put(&self, _key: &str, _value: String, _ttl: Duration) -> laravel::Result<()> {
+        if self.fail_put {
+            return Err(laravel::abort(503));
+        }
+        Ok(())
+    }
+
+    async fn add(&self, _key: &str, _value: String, _ttl: Duration) -> laravel::Result<bool> {
+        Ok(false)
+    }
+
+    async fn increment(&self, _key: &str, _by: i64) -> laravel::Result<Option<i64>> {
+        Ok(None)
+    }
+
+    async fn forget(&self, _key: &str) -> laravel::Result<bool> {
+        Ok(false)
+    }
+
+    async fn flush(&self) -> laravel::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn cache_read_errors_fall_back_to_local_initials_without_probing() {
+    let app = support::app_builder()
+        .with_config(|config, _| {
+            config.cache.default = "read_fail".into();
+            config
+                .cache
+                .add_store("read_fail", StoreConfig::custom("read_fail"));
+        })
+        .with_services(|app| {
+            app.cache().extend("read_fail", |_, _| async {
+                Ok(FailingCacheStore {
+                    fail_get: true,
+                    fail_put: false,
+                })
+            });
+        })
+        .create();
+    app.scope(async || {
+        let http = client::fake().with("*", 200).prevent_stray_requests();
+        let manager = app.resolve::<AvatarManager>().await;
+        assert!(matches!(
+            manager.resolve_gravatar_or_svg(EMAIL, NAME).await.unwrap(),
+            ResolvedAvatar::LocalSvg(_)
+        ));
+        http.assert_nothing_sent();
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn cache_write_errors_fall_back_to_local_initials_without_returning_remote_url() {
+    let app = support::app_builder()
+        .with_config(|config, _| {
+            config.cache.default = "write_fail".into();
+            config
+                .cache
+                .add_store("write_fail", StoreConfig::custom("write_fail"));
+        })
+        .with_services(|app| {
+            app.cache().extend("write_fail", |_, _| async {
+                Ok(FailingCacheStore {
+                    fail_get: false,
+                    fail_put: true,
+                })
+            });
+        })
+        .create();
+    app.scope(async || {
+        let http = client::fake().with("*", 200).prevent_stray_requests();
+        let manager = app.resolve::<AvatarManager>().await;
+        assert!(matches!(
+            manager.resolve_gravatar_or_svg(EMAIL, NAME).await.unwrap(),
+            ResolvedAvatar::LocalSvg(_)
+        ));
+        http.assert_sent_count(1);
+    })
+    .await;
+}

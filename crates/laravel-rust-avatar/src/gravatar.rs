@@ -109,6 +109,7 @@ impl GravatarLookup {
 fn probe_client(resolver: Arc<dyn client::reqwest::dns::Resolve>) -> Client {
     Client::new().configure_transport(move |transport| {
         transport
+            .no_proxy()
             .redirect(client::reqwest::redirect::Policy::none())
             .retry(client::reqwest::retry::never())
             .dns_resolver(Arc::clone(&resolver))
@@ -202,10 +203,6 @@ fn is_public_ipv6(ip: Ipv6Addr) -> bool {
         return is_public_ipv4(v4);
     }
     let seg = ip.segments();
-    // Unspecified (::), loopback (::1), and deprecated IPv4-compatible (::/96).
-    if seg[0] == 0 && seg[1] == 0 && seg[2] == 0 && seg[3] == 0 && seg[4] == 0 && seg[5] == 0 {
-        return false;
-    }
     // Well-known NAT64 prefix (64:ff9b::/96): validate the embedded IPv4 address.
     if seg[0] == 0x0064 && seg[1] == 0xff9b && seg[2] == 0 && seg[3] == 0 && seg[4] == 0 && seg[5] == 0 {
         let embedded = Ipv4Addr::new(
@@ -216,12 +213,8 @@ fn is_public_ipv6(ip: Ipv6Addr) -> bool {
         );
         return is_public_ipv4(embedded);
     }
-    // Local-use NAT64 prefix (64:ff9b:1::/48).
-    if seg[0] == 0x0064 && seg[1] == 0xff9b && seg[2] == 1 {
-        return false;
-    }
-    // Discard-only (100::/64).
-    if seg[0] == 0x0100 && seg[1] == 0 && seg[2] == 0 && seg[3] == 0 {
+    // Allow only IANA Global Unicast space (2000::/3), excluding special-purpose allocations.
+    if (seg[0] & 0xe000) != 0x2000 {
         return false;
     }
     // 6to4 (2002::/16): validate the embedded IPv4 address.
@@ -239,13 +232,11 @@ fn is_public_ipv6(ip: Ipv6Addr) -> bool {
     if seg[0] == 0x2001 && (seg[1] < 0x0200 || seg[1] == 0x0db8) {
         return false;
     }
-    // Unique local (fc00::/7), link-local (fe80::/10), deprecated site-local (fec0::/10),
-    // and multicast (ff00::/8).
-    let is_unique_local = (seg[0] & 0xfe00) == 0xfc00;
-    let is_link_or_site_local = (seg[0] & 0xff80) == 0xfe80;
-    let is_multicast = (seg[0] & 0xff00) == 0xff00;
-
-    !(is_unique_local || is_link_or_site_local || is_multicast)
+    // RFC 9637 documentation prefix (3fff::/20).
+    if seg[0] == 0x3fff && seg[1] < 0x1000 {
+        return false;
+    }
+    true
 }
 
 impl AvatarManager {
@@ -406,6 +397,9 @@ mod tests {
             "2001:2::1",
             "2001:db8::1",
             "2002:7f00:0001::1",
+            "3fff::1",
+            "3fff:0fff::1",
+            "4000::1",
             "fc00::1",
             "fd12:3456::1",
             "fe80::1",
@@ -463,10 +457,13 @@ mod tests {
             })
             .create();
 
+        let dns_lookups = Arc::new(AtomicUsize::new(0));
+        let dns_lookups_inner = Arc::clone(&dns_lookups);
         app.scope(async || {
             let mut manager = (*app.resolve::<AvatarManager>().await).clone();
             let lookup = manager.gravatar.as_mut().unwrap();
             lookup.client = probe_client(Arc::new(PublicIpResolver::with_lookup(Arc::new(move |_| {
+                dns_lookups_inner.fetch_add(1, Ordering::Relaxed);
                 Ok(vec![addr])
             }))));
             lookup.test_probe_url = Some(format!("http://secure.gravatar.com:{}/avatar/test", addr.port()));
@@ -476,6 +473,7 @@ mod tests {
                 .await
                 .unwrap();
             assert!(matches!(first, ResolvedAvatar::LocalSvg(_)));
+            assert_eq!(dns_lookups.load(Ordering::Relaxed), 1);
             assert_eq!(connections.load(Ordering::Relaxed), 0);
 
             // Refusal was not cached: once the probe succeeds, the next call retries and hits.
@@ -499,11 +497,17 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let accepted = Arc::new(AtomicUsize::new(0));
         let accepted_count = Arc::clone(&accepted);
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
         let server = std::thread::spawn(move || {
-            if let Ok((_stream, _)) = listener.accept() {
+            if let Ok((mut stream, _)) = listener.accept() {
                 accepted_count.fetch_add(1, Ordering::Relaxed);
-                // Hold the socket open without writing a response so the client times out.
-                std::thread::sleep(Duration::from_millis(250));
+                // Hold the socket open until released after timeout, then write 200 OK so
+                // removing the timeout would succeed instead of failing on EOF.
+                let _ = release_rx.recv();
+                let _ = io::Write::write_all(
+                    &mut stream,
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
             }
         });
 
@@ -520,6 +524,7 @@ mod tests {
             // Bypass the public-IP filter only for this loopback timeout test.
             lookup.client = Client::new().configure_transport(|transport| {
                 transport
+                    .no_proxy()
                     .redirect(client::reqwest::redirect::Policy::none())
                     .retry(client::reqwest::retry::never())
             });
@@ -532,6 +537,7 @@ mod tests {
                 .unwrap();
             assert!(matches!(first, ResolvedAvatar::LocalSvg(_)));
             assert_eq!(accepted.load(Ordering::Relaxed), 1);
+            let _ = release_tx.send(());
 
             // Timeout was not cached: the next call retries and receives the 200 response.
             let http = client::fake().with("*", 200).prevent_stray_requests();

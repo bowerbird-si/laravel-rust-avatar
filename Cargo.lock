@@ -1587,11 +1587,12 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-avatar"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "image",
  "laravel-rust",
  "laravel-rust-avatar-core",
+ "laravel-rust-gravatar",
  "serde",
  "serde_json",
  "sha2",
@@ -1602,7 +1603,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-avatar-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",
@@ -1814,6 +1815,30 @@ dependencies = [
  "serde_json",
  "tower",
  "tracing",
+]
+
+[[package]]
+name = "laravel-rust-gravatar"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "185a50f173494473c5311777a0794c27cd83ed6a9a0d6438626fa5fe15ba34ae"
+dependencies = [
+ "laravel-rust",
+ "laravel-rust-gravatar-core",
+ "thiserror",
+]
+
+[[package]]
+name = "laravel-rust-gravatar-core"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df4fe7392c153b81499070844a3e13e98500a6ce6b7335d7471193b1e3dda8f3"
+dependencies = [
+ "email_address",
+ "idna",
+ "sha2",
+ "thiserror",
+ "url",
 ]
 
 [[package]]

@@ -2,7 +2,7 @@
 
 This page explains what the avatar package guards against when it draws names that users typed, and what is left to the application.
 
-The package draws text into images. It makes no network request, runs no external program and
+The package draws text into images, runs no external program and
 writes files only to the disk you name. The assets that can be attacked are the process's memory
 and CPU, the files on that disk, and the pages that show the avatar.
 
@@ -80,6 +80,12 @@ A name never reaches a file path, a template or a URL unescaped.
 `to_gravatar()` builds a URL and calls nothing. The URL holds a SHA-256 of the trimmed, ASCII-
 lowercased name, so the name itself isn't in the URL, but a hash of an email address can be
 matched against a list of known addresses. Don't use Gravatar for a person who didn't ask for it.
+
+The optional `gravatar` feature sends a HEAD request to a Gravatar HTTPS host through
+`laravel-rust-gravatar`. The request contains the address hash. The destination comes from the
+selected group and redirects are disabled. The cache stores boolean results under a digest of
+the group and probe URL. Confirmed hits and misses have their own TTLs. Probe failures fall back
+to local rendering and leave the existence cache untouched.
 
 ## How the input handling is checked
 

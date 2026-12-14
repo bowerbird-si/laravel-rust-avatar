@@ -6,6 +6,21 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- Optional `gravatar` feature with `AvatarManager::resolve_gravatar_or_svg` and
+  `AvatarManager::resolve_gravatar_or_base64`. Confirmed hits return a Gravatar URL. Misses and
+  probe failures use a local initials avatar.
+- Gravatar group selection and separate TTLs for confirmed hits and misses. Existence cache keys
+  contain a digest of the group and probe URL.
+
+### Upgrade from 0.2
+
+Bump `laravel-rust-avatar` and any direct `laravel-rust-avatar-core` dependency to `0.3`.
+Enable `gravatar` to use the new helpers with `AvatarServiceProvider`.
+
 ## [0.2.1] - 2026-12-12
 
 ### Added

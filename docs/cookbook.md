@@ -2,6 +2,39 @@
 
 Each recipe solves one task from start to finish. They assume the provider is registered, as [Getting started](getting-started.md) shows.
 
+## Try Gravatar before rendering initials
+
+Enable the feature in an application that registers `AvatarServiceProvider`.
+
+```toml
+[dependencies]
+laravel-rust-avatar = { version = "0.3", features = ["gravatar"] }
+```
+
+Call the manager inside a handler or application scope. Pass the email from the user's profile
+when the user has opted in to Gravatar, along with the name to render on fallback.
+
+```rust
+use laravel_rust_avatar::{AvatarManager, ResolvedAvatar};
+
+async fn profile_avatar(
+    avatars: &AvatarManager,
+    email: &str,
+    name: &str,
+) -> laravel::Result<ResolvedAvatar> {
+    Ok(avatars.resolve_gravatar_or_base64(email, name).await?)
+}
+```
+
+Use the string from `GravatarUrl` or `LocalBase64` as an image's `src`. For inline markup,
+call `resolve_gravatar_or_svg` and inline the SVG from `LocalSvg`. Both helpers render locally
+after a confirmed miss, timeout, or other probe failure. The base64 helper needs a raster font for
+its fallback and renders that fallback independently of the cache.
+
+The existence cache keeps hits for a day and misses for 15 minutes by default. Failed probes
+go uncached, so the next call can try again. See
+[Configuration](configuration.md#environment-variables) for the group and TTL settings.
+
 ## An avatar route
 
 **Goal.** Serve avatars from a URL that holds the name, so browsers and proxies can cache the image for a year.

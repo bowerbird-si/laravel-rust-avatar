@@ -41,7 +41,7 @@ pub struct AvatarSettings {
     #[section(default = HdConfig::laravel_defaults())]
     pub hd: HdConfig,
 
-    /// The cache store for base64 avatars and stored-file URLs. `None` is the application's
+    /// The cache store for base64 avatars, stored-file URLs and Gravatar existence checks. `None` is the application's
     /// default store, which PHP's `Avatar` uses too.
     #[env("AVATAR_CACHE_STORE")]
     pub cache_store: Option<String>,
@@ -50,6 +50,21 @@ pub struct AvatarSettings {
     /// limit.
     #[env("AVATAR_MAX_RENDERS", default = 0)]
     pub max_renders: usize,
+
+    /// The Gravatar configuration group used for both probing and generating URLs.
+    #[cfg(feature = "gravatar")]
+    #[env("AVATAR_GRAVATAR_GROUP", default = "default".to_owned())]
+    pub gravatar_group: String,
+
+    /// How long a confirmed Gravatar hit is cached, in seconds. Zero disables caching hits.
+    #[cfg(feature = "gravatar")]
+    #[env("AVATAR_GRAVATAR_POSITIVE_TTL", default = 86_400)]
+    pub gravatar_positive_ttl: u64,
+
+    /// How long a confirmed Gravatar miss is cached, in seconds. Zero disables caching misses.
+    #[cfg(feature = "gravatar")]
+    #[env("AVATAR_GRAVATAR_NEGATIVE_TTL", default = 900)]
+    pub gravatar_negative_ttl: u64,
 }
 
 /// The number of avatars that may be rasterized at once.

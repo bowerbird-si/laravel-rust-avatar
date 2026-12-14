@@ -23,10 +23,13 @@ minijinja = ["laravel-rust/minijinja"]
 ## `HdAvatarService` and `HdAvatar`: file export, responsive sizes, cached URLs and storage cleanup
 ## on a filesystem disk.
 hd = []
+## Checks Gravatar before rendering a local initials avatar.
+gravatar = ["dep:laravel-rust-gravatar"]
 
 [dependencies]
 laravel-rust.workspace = true
 laravel-rust-avatar-core.workspace = true
+laravel-rust-gravatar = { version = "0.2", default-features = false, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

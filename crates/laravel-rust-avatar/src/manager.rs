@@ -28,6 +28,8 @@ pub struct AvatarManager {
     factory: AvatarFactory,
     cache_store: Option<String>,
     renders: Arc<Semaphore>,
+    #[cfg(feature = "gravatar")]
+    pub(crate) gravatar: Option<crate::gravatar::GravatarLookup>,
 }
 
 impl std::fmt::Debug for AvatarManager {
@@ -62,7 +64,15 @@ impl AvatarManager {
             factory,
             cache_store,
             renders,
+            #[cfg(feature = "gravatar")]
+            gravatar: None,
         }
+    }
+
+    #[cfg(feature = "gravatar")]
+    pub(crate) fn with_gravatar_lookup(mut self, gravatar: Option<crate::gravatar::GravatarLookup>) -> Self {
+        self.gravatar = gravatar;
+        self
     }
 
     /// The factory every avatar of this manager comes from.
@@ -115,13 +125,22 @@ impl AvatarManager {
         T: Send + 'static,
     {
         let permit = self.permit().await?;
-        laravel::task::spawn_blocking(move || {
+        let job = move || {
             let _permit = permit;
             job()
-        })
-        .await
-        .map_err(|error| Error::Render(error.to_string()))?
-        .map_err(Error::from)
+        };
+        #[cfg(feature = "gravatar")]
+        let handle = if laravel::context::Context::current().is_some() {
+            laravel::task::spawn_blocking(job)
+        } else {
+            tokio::task::spawn_blocking(job)
+        };
+        #[cfg(not(feature = "gravatar"))]
+        let handle = laravel::task::spawn_blocking(job);
+        handle
+            .await
+            .map_err(|error| Error::Render(error.to_string()))?
+            .map_err(Error::from)
     }
 
     /// Renders the avatar. PHP: `Avatar::buildAvatar()` and `Avatar::getImageObject()`.
@@ -184,7 +203,7 @@ impl AvatarManager {
 
     /// Renders and encodes a PNG data URI in one blocking job, so the encoding runs off the
     /// request thread like the rendering.
-    async fn data_uri(&self, avatar: &Avatar) -> Result<String, Error> {
+    pub(crate) async fn data_uri(&self, avatar: &Avatar) -> Result<String, Error> {
         let avatar = avatar.clone();
         self.offload(move || {
             avatar

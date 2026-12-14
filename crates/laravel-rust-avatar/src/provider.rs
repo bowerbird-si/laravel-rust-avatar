@@ -58,6 +58,8 @@ impl ServiceProvider for AvatarServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
         crate::config::apply_php_env(config, env);
+        #[cfg(feature = "gravatar")]
+        config.discover("laravel_rust_gravatar", env);
     }
 
     fn register(&self, app: &mut Registrar) {
@@ -78,13 +80,25 @@ impl ServiceProvider for AvatarServiceProvider {
 
         let for_manager = Arc::clone(&factory);
         let cache_store = settings.cache_store.clone();
+        #[cfg(feature = "gravatar")]
+        let gravatar = crate::gravatar::GravatarLookup::new(
+            &settings,
+            app.config().section::<laravel_rust_gravatar::GravatarConfig>(),
+        );
         app.singleton(move |_app: Container| {
             let factory = Arc::clone(&for_manager);
             let renders = Arc::clone(&renders);
             let cache_store = cache_store.clone();
+            #[cfg(feature = "gravatar")]
+            let gravatar = gravatar.clone();
             async move {
                 match factory.as_ref() {
-                    Ok(factory) => Ok(AvatarManager::with_permits(factory.clone(), cache_store, renders)),
+                    Ok(factory) => {
+                        let manager = AvatarManager::with_permits(factory.clone(), cache_store, renders);
+                        #[cfg(feature = "gravatar")]
+                        let manager = manager.with_gravatar_lookup(gravatar);
+                        Ok(manager)
+                    }
                     Err(message) => Err(laravel::abort_with(
                         500,
                         format!("the avatar settings are invalid: {message}"),

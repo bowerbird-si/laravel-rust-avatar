@@ -3,7 +3,7 @@
 
 tagline = "Initials avatars for Laravel for Rust: SVG, PNG, JPEG, WebP, base64 and Gravatar, ported from laravolt/avatar"
 lead = "Turn a name or an email address into an avatar: the initials on a colored circle or square. Its SVG is byte for byte the PHP package's for everything the PHP-generated fixtures cover, raster images come from a pure-Rust renderer, and the conformance suite compares both with fixtures that PHP itself generated."
-install = "cargo add laravel-rust-avatar@0.2"
+install = "cargo add laravel-rust-avatar@0.3"
 
 [[feature]]
 title = "PHP is the oracle"
@@ -20,6 +20,10 @@ text = "SVG, PNG, JPEG, WebP, base64 data URIs, Gravatar URLs, themes, shapes, b
 [[feature]]
 title = "Caching and image responses"
 text = "The application's manager caches base64 images in the cache store, bounds how many images are rasterized at once, and builds image responses with cache headers: private for a day by default, PHP's public year as an option."
+
+[[feature]]
+title = "Gravatar-first lookup"
+text = "The optional gravatar feature checks for a Gravatar and caches confirmed hits and misses separately. Use a local initials SVG or PNG data URI when Gravatar has no image or the check fails."
 
 [[feature]]
 title = "Template functions"

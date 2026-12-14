@@ -21,7 +21,7 @@ let builder = Application::configure().with_config(|config, _| {
 
 ## The settings
 
-`AvatarSettings` has four fields. `avatar` is what PHP's `config/laravolt/avatar.php` holds, and
+`avatar` is what PHP's `config/laravolt/avatar.php` holds, and
 `hd` what `config/laravolt/avatar-hd.php` holds.
 
 ### `avatar`
@@ -99,12 +99,25 @@ the environment replaces the setting; an unset variable keeps the default.
 | `AVATAR_MAX_STORAGE_MB` | `hd.storage.max_storage_mb` | `0` for no limit |
 | `AVATAR_STORAGE_DISK` | `hd.storage.disk` | `public` |
 
-Two more belong to the port alone:
+The package also reads these variables:
 
 | Variable | Sets | Example |
 | --- | --- | --- |
 | `AVATAR_CACHE_STORE` | `cache_store` | `redis` |
 | `AVATAR_MAX_RENDERS` | `max_renders` | `4` |
+
+With the `gravatar` feature enabled:
+
+| Variable | Field | Default |
+| --- | --- | --- |
+| `AVATAR_GRAVATAR_GROUP` | `gravatar_group` | `default` |
+| `AVATAR_GRAVATAR_POSITIVE_TTL` | `gravatar_positive_ttl` | 86,400 seconds (one day) |
+| `AVATAR_GRAVATAR_NEGATIVE_TTL` | `gravatar_negative_ttl` | 900 seconds (15 minutes) |
+
+The two TTLs use `cache_store`. A TTL of zero disables caching for that result.
+The group controls both the request to Gravatar and the displayed image. To define a group,
+edit `GravatarConfig` from `laravel-rust-gravatar` in the application configuration. The avatar
+provider loads this section when the feature is enabled. An unknown group yields local initials.
 
 `IMAGE_DRIVER` has no effect: there is one renderer, and the `avatar` setting `driver` is accepted
 and ignored.
@@ -119,6 +132,7 @@ from starting and names the variable.
 | `bundled-fonts` | on | Open Sans Bold, the font of raster images. Without it, set `avatar.fonts` or every raster image fails with `Error::NoFont`. |
 | `minijinja` | on | The template functions `avatar_svg`, `avatar_base64` and `avatar_gravatar`. |
 | `hd` | on | `HdAvatarService` and `HdAvatar`. |
+| `gravatar` | off | [Gravatar-first lookup](cookbook.md#try-gravatar-before-rendering-initials) with local SVG or PNG fallback. |
 
 ## Errors
 

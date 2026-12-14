@@ -54,6 +54,8 @@
 
 mod config;
 mod error;
+#[cfg(feature = "gravatar")]
+mod gravatar;
 #[cfg(feature = "hd")]
 mod hd;
 mod manager;
@@ -63,6 +65,8 @@ mod views;
 
 pub use crate::config::AvatarSettings;
 pub use crate::error::Error;
+#[cfg(feature = "gravatar")]
+pub use crate::gravatar::ResolvedAvatar;
 #[cfg(feature = "hd")]
 pub use crate::hd::{
     ApiResponse, AvatarData, AvatarExport, AvatarInfo, AvatarSummary, BorderInfo, CleanupReport, Dimensions,

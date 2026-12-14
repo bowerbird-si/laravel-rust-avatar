@@ -36,6 +36,25 @@ This package turns user-supplied names, styling values, and font assets into emb
 | **Public caching of private avatars** | Accidentally caching user-specific or sensitive avatars in shared CDN caches for 1 year. | `ResponseOptions` defaults to `CacheControl::Private { max_age: 1 day }`. PHP's 1-year `public` cache header is opt-in via `ResponseOptions::public_for_one_year()`. |
 | **Proprietary font redistribution** | Upstream `laravolt/avatar` bundles proprietary `rockwell.ttf` (Adobe/Monotype) without an open-source grant. | `rockwell.ttf` is never bundled or committed. Only Apache-2.0 `OpenSans-Bold.ttf` is bundled (with its full licence and `NOTICE`). |
 
+## Gravatar existence lookup
+
+The opt-in manager helpers pass email validation, URL construction and the HEAD request to
+`laravel-rust-gravatar`. Its 0.2.2 API fixes the HTTPS destination to the public or secure
+Gravatar hostname and disables redirects and retries. The adapter exposes no endpoint override.
+The selected group's host, size, extension and rating apply to both the probe and result URL.
+The probe uses `d=404` with forced defaults disabled and sends the normalized address hash.
+
+The versioned existence key hashes the group and probe URL (including the address hash and
+effective probe settings). The cache holds booleans. Raw addresses are excluded from cache keys
+and the adapter emits no probe errors or addresses in logs. The hash is still pseudonymous data
+and the cache must be writable only by trusted services.
+
+Confirmed hits and misses use separate TTLs, with shorter negative caching so new avatars appear
+sooner. Timeouts, refused or failed connections, redirects and unexpected statuses trigger local
+rendering and leave the existence cache untouched. Cache read and write errors leave the lookup
+usable and the fallback renderer works without the cache. Applications control access and request
+rates for any route that triggers a probe.
+
 ## Verification
 
 - Fuzz targets in `fuzz/` (`fuzz/README.md`) with committed seed corpora exercise color, border and shape parsing, `DefaultGenerator::make`, `to_svg` with its dimension, shape, color, border, count, font size, font family and responsive setters, `to_gravatar_with`, the two filename sanitizers, and `Font::from_bytes` followed by rendering with the font. They check properties of the output; the SVG is not parsed with an XML parser.

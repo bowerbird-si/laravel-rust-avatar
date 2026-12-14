@@ -15,7 +15,7 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-avatar = "0.2"
+laravel-rust-avatar = "0.3"
 ```
 
 Without a framework, the crate re-exports its core, so a few lines draw an avatar:
@@ -86,6 +86,10 @@ async fn avatar(avatars: Inject<AvatarManager>) -> laravel::Result<Response> {
 
 In a template, `{{ avatar_svg(user.name) }}` prints the SVG. The [guide](docs/index.md) covers the
 template functions, caching, the settings and HD storage.
+
+Enable the optional `gravatar` feature to look up a Gravatar before rendering initials.
+`AvatarManager` caches confirmed hits and misses separately and renders local SVG or a PNG
+data URI when the lookup fails. See [the Gravatar-first recipe](docs/cookbook.md#try-gravatar-before-rendering-initials).
 
 ## PHP parity
 
@@ -266,7 +270,7 @@ See the [guide](docs/index.md).
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-169 tests · 160 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
+174 tests · 160 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

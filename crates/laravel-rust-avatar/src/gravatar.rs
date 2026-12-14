@@ -501,9 +501,9 @@ mod tests {
         let server = std::thread::spawn(move || {
             if let Ok((mut stream, _)) = listener.accept() {
                 accepted_count.fetch_add(1, Ordering::Relaxed);
-                // Hold the socket open until released after timeout, then write 200 OK so
-                // removing the timeout would succeed instead of failing on EOF.
-                let _ = release_rx.recv();
+                // Hold the socket open up to 500 ms (or until released early after timeout), then
+                // write 200 OK so removing the 40 ms probe timeout would succeed and fail the test.
+                let _ = release_rx.recv_timeout(Duration::from_millis(500));
                 let _ = io::Write::write_all(
                     &mut stream,
                     b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",

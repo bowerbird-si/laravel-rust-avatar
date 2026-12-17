@@ -15,7 +15,7 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-avatar = "0.3"
+laravel-rust-avatar = "0.4"
 ```
 
 Without a framework, the crate re-exports its core, so a few lines draw an avatar:
@@ -227,7 +227,7 @@ See the [guide](docs/index.md).
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-avatar` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-avatar` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-avatar-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

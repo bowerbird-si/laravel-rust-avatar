@@ -29,7 +29,7 @@ gravatar = ["dep:laravel-rust-gravatar"]
 [dependencies]
 laravel-rust.workspace = true
 laravel-rust-avatar-core.workspace = true
-laravel-rust-gravatar = { version = "0.2", default-features = false, optional = true }
+laravel-rust-gravatar = { version = "0.3", default-features = false, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

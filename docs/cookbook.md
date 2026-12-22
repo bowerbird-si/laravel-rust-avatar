@@ -8,7 +8,7 @@ Enable the feature in an application that registers `AvatarServiceProvider`.
 
 ```toml
 [dependencies]
-laravel-rust-avatar = { version = "0.3", features = ["gravatar"] }
+laravel-rust-avatar = { version = "0.5", features = ["gravatar"] }
 ```
 
 Call the manager inside a handler or application scope. Pass the email from the user's profile

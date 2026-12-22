@@ -13,7 +13,7 @@ Add the package, render a first avatar from a name, then register the provider i
 
 ```toml
 [dependencies]
-laravel-rust-avatar = "0.4"
+laravel-rust-avatar = "0.5"
 ```
 
 The package is on crates.io. It re-exports its framework-free core, `laravel-rust-avatar-core`, so

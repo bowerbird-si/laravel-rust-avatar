@@ -6,6 +6,34 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
+Requires `laravel-rust` 0.7 (was 0.5) and, with the `gravatar` feature, `laravel-rust-gravatar` 0.5 (was 0.4).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.7 (was 0.5) and, with the `gravatar` feature, `laravel-rust-gravatar` 0.5 (was 0.4).
+
+### Migration from 0.5
+Update your dependencies in `Cargo.toml`.
+Before:
+
+```toml
+[dependencies]
+laravel-rust = "0.5"
+laravel-rust-avatar = "0.5"
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust = "0.7"
+laravel-rust-avatar = "0.6"
+```
+
+If you use only `laravel-rust-avatar-core`, update it to `"0.6"`. The core crate remains independent of Laravel.
+
 ## [0.5.0] - 2026-12-23
 
 Requires `laravel-rust` 0.5 (was 0.4) and, with the `gravatar` feature, `laravel-rust-gravatar` 0.4 (was 0.3).
